@@ -14,7 +14,7 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Preserves Identity security-stamp validation and checks active-account status on authenticated requests.
 - Shortened the security-stamp validation interval to one minute.
 - Prevents administrators from deactivating or demoting the last active administrator and revokes sessions after admin role/status changes.
-- Added per-IP fixed-window throttling to login, registration, password recovery, confirmation, and resend POST endpoints.
+- Added per-IP fixed-window throttling to login, registration, password recovery, confirmation, and resend POST endpoints, plus message and profile upload endpoints.
 
 ### Files and content
 - Validates file signatures against allowed extensions.
@@ -23,7 +23,7 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Validates JPEG/PNG/GIF signatures and dimensions from bounded headers without invoking a third-party image decoder.
 - Stores message attachments outside the web root, assigns server-generated storage names, sanitizes display names, and forces binary downloads.
 - Constrains attachment file paths to the storage directory.
-- Added 11 automated tests covering file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, size limits, and image header/dimension validation.
+- Added 14 automated tests covering file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, size limits, image header/dimension validation, and HTML/XSS sanitization.
 
 ### Application and deployment
 - Added security headers, an explicit production host allowlist, and a restrictive Content-Security-Policy compatible with the current UI.
@@ -46,4 +46,4 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 
 ## Verification limits
 
-The latest code revision completed the GitHub Actions workflow successfully: Release build passed, all 11 tests passed, and `dotnet list package --vulnerable --include-transitive` reported no vulnerable packages. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
+The latest completed GitHub Actions run reported a successful Release build with zero warnings and zero errors, all 14 tests passing, and `dotnet list package --vulnerable --include-transitive` reporting no vulnerable packages. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
