@@ -101,7 +101,7 @@ public class AuthController : Controller
             await _emailService.SendEmailAsync(user.Email, "Ulak - Hesap Doğrulama",
                 $"Hesabınızı doğrulamak için lütfen <a href='{callbackUrl}'>buraya tıklayınız</a>.");
 
-            TempData["Success"] = "Kayıt başarılı! Lütfen e-postanızı kontrol edin veya doğrudan giriş yapın.";
+            TempData["Success"] = "Kayıt başarılı! Giriş yapmadan önce e-posta adresinizi doğrulamanız gerekiyor.";
             return RedirectToAction("Login");
         }
 
