@@ -4,6 +4,7 @@ using IdentityMail.Web.Entities;
 using IdentityMail.Web.Extensions;
 using IdentityMail.Web.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
@@ -11,9 +12,36 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (!builder.Environment.IsDevelopment())
+{
+    var publicBaseUrl = builder.Configuration["PublicBaseUrl"];
+    if (!Uri.TryCreate(publicBaseUrl, UriKind.Absolute, out var publicUri) || publicUri.Scheme != Uri.UriSchemeHttps)
+        throw new InvalidOperationException("Production requires an absolute HTTPS PublicBaseUrl.");
+
+    var requiredEmailSettings = new[]
+    {
+        "EmailSettings:SmtpServer",
+        "EmailSettings:Port",
+        "EmailSettings:SenderName",
+        "EmailSettings:SenderEmail",
+        "EmailSettings:Password"
+    };
+
+    foreach (var setting in requiredEmailSettings)
+    {
+        if (string.IsNullOrWhiteSpace(builder.Configuration[setting]))
+            throw new InvalidOperationException($"Production configuration is missing {setting}.");
+    }
+
+    if (!int.TryParse(builder.Configuration["EmailSettings:Port"], out var smtpPort) || smtpPort is < 1 or > 65535)
+        throw new InvalidOperationException("EmailSettings:Port must be a valid TCP port.");
+}
+
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    if (string.IsNullOrWhiteSpace(connectionString))
+        throw new InvalidOperationException("ConnectionStrings:DefaultConnection must be configured.");
     options.UseSqlServer(connectionString);
 });
 
@@ -41,7 +69,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Auth/AccessDenied";
     options.Cookie.Name = "IdentityMailCookie";
     options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.ExpireTimeSpan = TimeSpan.FromDays(7);
     options.SlidingExpiration = true;
@@ -92,6 +120,21 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; " +
+        "img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; " +
+        "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; " +
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://code.jquery.com; " +
+        "upgrade-insecure-requests";
+    await next();
+});
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
@@ -105,6 +148,53 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Message}/{action=Inbox}/{id?}");
 
-await DataSeeder.SeedAsync(app.Services);
+await DataSeeder.SeedAsync(app.Services, app.Environment.IsDevelopment());
+
+if (args.Any(arg => string.Equals(arg, "--create-admin", StringComparison.Ordinal)))
+{
+    await ProvisionFirstAdminAsync(app.Services);
+    return;
+}
 
 app.Run();
+
+static async Task ProvisionFirstAdminAsync(IServiceProvider services)
+{
+    var email = Environment.GetEnvironmentVariable("ULAK_ADMIN_EMAIL");
+    var password = Environment.GetEnvironmentVariable("ULAK_ADMIN_PASSWORD");
+    if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        throw new InvalidOperationException("Set ULAK_ADMIN_EMAIL and ULAK_ADMIN_PASSWORD before using --create-admin.");
+
+    using var scope = services.CreateScope();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<AppRole>>();
+
+    if (await userManager.FindByEmailAsync(email) is not null)
+        throw new InvalidOperationException("An account with this email already exists. No changes were made.");
+
+    if (!await roleManager.RoleExistsAsync("Admin"))
+        throw new InvalidOperationException("Admin role is missing. Ensure database migrations and role initialization have completed.");
+
+    var user = new AppUser
+    {
+        FirstName = "System",
+        LastName = "Administrator",
+        Email = email,
+        UserName = email,
+        EmailConfirmed = true,
+        IsActive = true
+    };
+
+    var createResult = await userManager.CreateAsync(user, password);
+    if (!createResult.Succeeded)
+        throw new InvalidOperationException("Admin creation failed: " + string.Join("; ", createResult.Errors.Select(error => error.Description)));
+
+    var roleResult = await userManager.AddToRoleAsync(user, "Admin");
+    if (!roleResult.Succeeded)
+    {
+        await userManager.DeleteAsync(user);
+        throw new InvalidOperationException("Admin role assignment failed: " + string.Join("; ", roleResult.Errors.Select(error => error.Description)));
+    }
+
+    Console.WriteLine($"Administrator account created for {email}. Remove ULAK_ADMIN_PASSWORD from the environment now.");
+}
