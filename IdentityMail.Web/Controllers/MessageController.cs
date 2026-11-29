@@ -229,6 +229,17 @@ public class MessageController : Controller
             _context.UserMessages.Add(message);
         }
 
+        if (model.CategoryId.HasValue)
+        {
+            var ownsCategory = await _context.Categories.AnyAsync(
+                c => c.Id == model.CategoryId.Value && c.UserId == CurrentUserId);
+            if (!ownsCategory)
+            {
+                ModelState.AddModelError(nameof(model.CategoryId), "Seçilen kategori bulunamadı.");
+                return View(model);
+            }
+        }
+
         message.ReceiverId = receiver?.Id ?? CurrentUserId;
         message.Subject = model.Subject ?? "Konusuz";
         message.Body = HtmlContentUtils.SanitizeMessageBody(model.Body);
