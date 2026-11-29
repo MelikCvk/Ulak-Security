@@ -16,7 +16,9 @@ Set these environment variables in the hosting platform's secret/configuration m
 - `EmailSettings__SenderEmail`
 - `EmailSettings__Password`: SMTP credential stored as a secret, never committed to Git
 
-The application refuses to start in production if the public HTTPS URL or SMTP settings are missing. Do not use the development SQL Express connection string in production.
+The application refuses to start in production if the public HTTPS URL, host allowlist, or SMTP settings are missing. Do not use the development SQL Express connection string in production.
+
+At startup, the application deactivates the 19 known legacy demo accounts created by the old seeder (including `admin@ulak.com`) and removes their roles. Their messages and history are preserved. Create a new administrator using the one-time command below.
 
 ## Database deployment
 
