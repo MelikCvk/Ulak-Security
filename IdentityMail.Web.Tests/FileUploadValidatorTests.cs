@@ -79,6 +79,41 @@ public class FileUploadValidatorTests
         Assert.False(FileUploadValidator.IsAllowedAttachment(file));
     }
 
+    [Fact]
+    public void AcceptsPngWithValidDimensions()
+    {
+        var bytes = CreatePngHeader(1, 1);
+        var file = CreateFile("avatar.png", bytes);
+        Assert.True(FileUploadValidator.IsAllowedImage(file));
+    }
+
+    [Fact]
+    public void RejectsPngWithExcessiveDimensions()
+    {
+        var bytes = CreatePngHeader(5000, 1);
+        var file = CreateFile("avatar.png", bytes);
+        Assert.False(FileUploadValidator.IsAllowedImage(file));
+    }
+
+    [Fact]
+    public void RejectsImageWithMismatchedExtension()
+    {
+        var file = CreateFile("avatar.png", System.Text.Encoding.ASCII.GetBytes("GIF89a"));
+        Assert.False(FileUploadValidator.IsAllowedImage(file));
+    }
+
+    private static byte[] CreatePngHeader(uint width, uint height)
+    {
+        var bytes = new byte[33];
+        byte[] signature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+        signature.CopyTo(bytes, 0);
+        bytes[11] = 13;
+        System.Text.Encoding.ASCII.GetBytes("IHDR").CopyTo(bytes, 12);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(16, 4), width);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(20, 4), height);
+        return bytes;
+    }
+
     private static IFormFile CreateFile(string name, byte[] content)
     {
         var stream = new MemoryStream(content);
