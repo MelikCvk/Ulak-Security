@@ -43,7 +43,7 @@ This is an explicit one-time operation. Do not place the password in command-lin
 Set the following environment variables through the deployment secret manager or a protected interactive shell:
 
 - `ULAK_ADMIN_EMAIL`
-- `ULAK_ADMIN_PASSWORD`
+- `ULAK_ADMIN_PASSWORD` (at least 16 characters and must satisfy the Identity password policy)
 
 Then run:
 
