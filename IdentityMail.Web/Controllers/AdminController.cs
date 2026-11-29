@@ -96,9 +96,27 @@ public class AdminController : Controller
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null) return NotFound();
 
+        if (user.IsActive && await _userManager.IsInRoleAsync(user, "Admin"))
+        {
+            var activeAdminCount = await _userManager.Users.CountAsync(u => u.IsActive && u.Id != user.Id);
+            var otherActiveAdmins = 0;
+            foreach (var admin in await _userManager.GetUsersInRoleAsync("Admin"))
+            {
+                if (admin.IsActive && admin.Id != user.Id) otherActiveAdmins++;
+            }
+
+            if (otherActiveAdmins == 0)
+            {
+                TempData["Success"] = "Sistemde en az bir aktif yönetici kalmalıdır.";
+                return RedirectToAction("Users");
+            }
+        }
+
         user.IsActive = !user.IsActive;
-        await _userManager.UpdateAsync(user);
-        TempData["Success"] = $"{user.FullName} durumu güncellendi.";
+        var updateResult = await _userManager.UpdateAsync(user);
+        TempData["Success"] = updateResult.Succeeded
+            ? $"{user.FullName} durumu güncellendi."
+            : "Kullanıcı durumu güncellenemedi.";
         return RedirectToAction("Users");
     }
 
@@ -108,7 +126,7 @@ public class AdminController : Controller
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null) return NotFound();
 
-        if (!await _roleManager.RoleExistsAsync(roleName))
+        if (roleName is not ("Admin" or "User") || !await _roleManager.RoleExistsAsync(roleName))
         {
             TempData["Success"] = "Geçersiz rol.";
             return RedirectToAction("Users");
@@ -121,9 +139,31 @@ public class AdminController : Controller
             return RedirectToAction("Users");
         }
 
+        if (roleName != "Admin" && await _userManager.IsInRoleAsync(user, "Admin"))
+        {
+            var admins = await _userManager.GetUsersInRoleAsync("Admin");
+            if (!admins.Any(admin => admin.IsActive && admin.Id != user.Id))
+            {
+                TempData["Success"] = "Sistemde en az bir aktif yönetici kalmalıdır.";
+                return RedirectToAction("Users");
+            }
+        }
+
         var currentRoles = await _userManager.GetRolesAsync(user);
-        await _userManager.RemoveFromRolesAsync(user, currentRoles);
-        await _userManager.AddToRoleAsync(user, roleName);
+        var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
+        if (!removeResult.Succeeded)
+        {
+            TempData["Success"] = "Mevcut roller güncellenemedi.";
+            return RedirectToAction("Users");
+        }
+
+        var addResult = await _userManager.AddToRoleAsync(user, roleName);
+        if (!addResult.Succeeded)
+        {
+            await _userManager.AddToRolesAsync(user, currentRoles);
+            TempData["Success"] = "Yeni rol atanamadı; önceki roller geri yüklendi.";
+            return RedirectToAction("Users");
+        }
 
         TempData["Success"] = $"{user.FullName} kullanıcısına {roleName} rolü atandı.";
         return RedirectToAction("Users");
@@ -149,7 +189,7 @@ public class AdminController : Controller
             var storageRoot = Path.Combine(_env.ContentRootPath, "App_Data", "message-attachments");
             foreach (var attachment in msg.Attachments)
             {
-                var path = Path.Combine(storageRoot, attachment.StoredFileName);
+                var path = Path.Combine(storageRoot, Path.GetFileName(attachment.StoredFileName));
                 if (System.IO.File.Exists(path))
                 {
                     try { System.IO.File.Delete(path); }
