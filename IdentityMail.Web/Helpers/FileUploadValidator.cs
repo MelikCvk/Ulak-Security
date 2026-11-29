@@ -275,9 +275,9 @@ public static class FileUploadValidator
             if (IsUnsafeArchivePath(entry.FullName))
                 return false;
 
-            totalUncompressedSize += entry.Length;
-            if (totalUncompressedSize > 100L * 1024 * 1024)
+            if (entry.Length > 100L * 1024 * 1024 - totalUncompressedSize)
                 return false;
+            totalUncompressedSize += entry.Length;
         }
 
         return archive.GetEntry("[Content_Types].xml") is not null &&
