@@ -9,6 +9,7 @@ Set these environment variables in the hosting platform's secret/configuration m
 - `ASPNETCORE_ENVIRONMENT=Production`
 - `ConnectionStrings__DefaultConnection`: SQL Server connection string with a dedicated least-privilege application identity
 - `PublicBaseUrl`: the canonical public HTTPS origin, for example `https://mail.example.com`
+- `AllowedHosts`: the exact public hostname, for example `mail.example.com` (semicolon-separated for multiple hosts; never `*`)
 - `EmailSettings__SmtpServer`
 - `EmailSettings__Port` (normally 587 with STARTTLS)
 - `EmailSettings__SenderName`
