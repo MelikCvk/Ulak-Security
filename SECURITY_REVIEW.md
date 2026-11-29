@@ -6,6 +6,7 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 
 ### Identity and account lifecycle
 - Removed the hard-coded administrator and demo-user accounts/passwords from automatic seeding.
+- Automatically deactivates the 19 exact legacy accounts created by the previous seeder, including `admin@ulak.com`, and removes their roles while preserving their existing messages.
 - Required confirmed email before sign-in.
 - Added a one-time, explicit first-administrator provisioning command using environment variables; it refuses to overwrite an existing account.
 - Added a confirmation-resend flow with generic responses to reduce account enumeration.
