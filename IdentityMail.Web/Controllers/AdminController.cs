@@ -113,6 +113,9 @@ public class AdminController : Controller
 
         user.IsActive = !user.IsActive;
         var updateResult = await _userManager.UpdateAsync(user);
+        if (updateResult.Succeeded)
+            await _userManager.UpdateSecurityStampAsync(user);
+
         TempData["Success"] = updateResult.Succeeded
             ? $"{user.FullName} durumu güncellendi."
             : "Kullanıcı durumu güncellenemedi.";
@@ -164,6 +167,7 @@ public class AdminController : Controller
             return RedirectToAction("Users");
         }
 
+        await _userManager.UpdateSecurityStampAsync(user);
         TempData["Success"] = $"{user.FullName} kullanıcısına {roleName} rolü atandı.";
         return RedirectToAction("Users");
     }
