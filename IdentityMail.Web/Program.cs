@@ -144,7 +144,7 @@ app.Use(async (context, next) =>
         "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; " +
         "img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
         "font-src 'self' data: https://cdn.jsdelivr.net; " +
-        "script-src 'self' 'unsafe-inline'; " +
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
         "upgrade-insecure-requests";
     await next();
 });
