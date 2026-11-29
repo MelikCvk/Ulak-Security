@@ -33,7 +33,13 @@ public static class FileUploadValidator
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         var header = new byte[12];
         await using var stream = file.OpenReadStream();
-        var bytesRead = await stream.ReadAsync(header.AsMemory(0, header.Length));
+        var bytesRead = 0;
+        while (bytesRead < header.Length)
+        {
+            var read = await stream.ReadAsync(header.AsMemory(bytesRead, header.Length - bytesRead));
+            if (read == 0) break;
+            bytesRead += read;
+        }
         if (bytesRead == 0) return false;
 
         return extension switch
