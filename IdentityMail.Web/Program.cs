@@ -73,9 +73,16 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.ExpireTimeSpan = TimeSpan.FromDays(7);
     options.SlidingExpiration = true;
+    var existingPrincipalValidator = options.Events.OnValidatePrincipal;
     options.Events.OnValidatePrincipal = async context =>
     {
-        var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (existingPrincipalValidator is not null)
+            await existingPrincipalValidator(context);
+
+        if (context.Principal?.Identity?.IsAuthenticated != true)
+            return;
+
+        var userId = context.Principal.FindFirstValue(ClaimTypes.NameIdentifier);
         var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<AppUser>>();
         var user = userId is null ? null : await userManager.FindByIdAsync(userId);
 
