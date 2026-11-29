@@ -1,0 +1,23 @@
+name: .NET Build
+
+on:
+  push:
+    branches:
+      - main
+      - security-hardening
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore MyAcademy_IdentityMailProject.slnx
+      - name: Build
+        run: dotnet build MyAcademy_IdentityMailProject.slnx --configuration Release --no-restore
