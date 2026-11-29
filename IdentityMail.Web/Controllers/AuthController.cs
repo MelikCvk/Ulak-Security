@@ -120,7 +120,8 @@ public class AuthController : Controller
     }
 
     [HttpGet]
-    public IActionResult ConfirmEmail(string userId, string token)
+    [ActionName("ConfirmEmail")]
+    public IActionResult ConfirmEmailPrompt(string userId, string token)
     {
         if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
             return RedirectToAction("Login");
