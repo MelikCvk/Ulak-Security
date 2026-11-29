@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="IdentityMail.Web/IdentityMail.Web.csproj" />
+  <Project Path="IdentityMail.Web.Tests/IdentityMail.Web.Tests.csproj" />
+</Solution>

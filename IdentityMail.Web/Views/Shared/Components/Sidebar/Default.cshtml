@@ -1,0 +1,88 @@
+@using IdentityMail.Web.Entities
+@{
+    var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
+    int unreadCount = ViewBag.UnreadCount ?? 0;
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+
+    var currentRouteId = ViewContext.RouteData.Values["id"]?.ToString();
+
+    string LinkClass(string controller, string action) =>
+        "list-group-item list-group-item-action sidebar-link py-2 px-3 border-0"
+        + (string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) && string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase) ? " active" : "");
+
+    string CategoryLinkClass(int categoryId) =>
+        "list-group-item list-group-item-action sidebar-link py-2 px-3 border-0 small"
+        + (string.Equals(currentController, "Message", StringComparison.OrdinalIgnoreCase) && string.Equals(currentAction, "ByCategory", StringComparison.OrdinalIgnoreCase) && currentRouteId == categoryId.ToString() ? " active" : "");
+}
+
+<div class="d-grid mb-3">
+    <a asp-controller="Message" asp-action="Compose" class="btn btn-primary btn-lg shadow-sm fw-semibold rounded-3 text-start">
+        <i class="bi bi-pencil-square me-2"></i> Yeni Mesaj
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3 mb-3">
+    <div class="list-group list-group-flush rounded-3">
+        <a asp-controller="Message" asp-action="Inbox" class="@LinkClass("Message", "Inbox") d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-inbox-fill text-primary me-2"></i> Gelen Kutusu</span>
+            @if (unreadCount > 0)
+            {
+                <span class="badge bg-danger rounded-pill">@unreadCount</span>
+            }
+        </a>
+        <a asp-controller="Message" asp-action="Sendbox" class="@LinkClass("Message", "Sendbox")">
+            <i class="bi bi-send-fill text-success me-2"></i> Gönderilenler
+        </a>
+        <a asp-controller="Message" asp-action="Important" class="@LinkClass("Message", "Important")">
+            <i class="bi bi-star-fill text-warning me-2"></i> Önemli Mesajlar
+        </a>
+        <a asp-controller="Message" asp-action="Drafts" class="@LinkClass("Message", "Drafts")">
+            <i class="bi bi-file-earmark-text-fill text-secondary me-2"></i> Taslaklar
+        </a>
+        <a asp-controller="Message" asp-action="Trash" class="@LinkClass("Message", "Trash")">
+            <i class="bi bi-trash-fill text-danger me-2"></i> Çöp Kutusu
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3 mb-3">
+    <div class="card-header border-0 d-flex justify-content-between align-items-center pt-3 pb-2 px-3">
+        <span class="text-uppercase text-muted small fw-bold">Kategoriler</span>
+        <a asp-controller="Category" asp-action="Index" class="btn btn-sm btn-light py-0 px-1" title="Kategori Yönetimi">
+            <i class="bi bi-gear"></i>
+        </a>
+    </div>
+    <div class="list-group list-group-flush rounded-3">
+        @if (!categories.Any())
+        {
+            <div class="px-3 py-2 text-muted small">Henüz kategori yok.</div>
+        }
+        @foreach (var cat in categories)
+        {
+            <a asp-controller="Message" asp-action="ByCategory" asp-route-id="@cat.Id" class="@CategoryLinkClass(cat.Id)">
+                <i class="bi bi-bookmark-fill text-warning me-2"></i> @cat.Name
+            </a>
+        }
+    </div>
+</div>
+
+@if (User.IsInRole("Admin"))
+{
+    <div class="card border-0 shadow-sm rounded-3 border-start border-4 border-danger">
+        <div class="card-header border-0 pt-3 pb-2 px-3">
+            <span class="text-uppercase text-danger small fw-bold">Admin Yönetimi</span>
+        </div>
+        <div class="list-group list-group-flush rounded-3">
+            <a asp-controller="Admin" asp-action="Index" class="@LinkClass("Admin", "Index")">
+                <i class="bi bi-speedometer2 text-danger me-2"></i> İstatistik Paneli
+            </a>
+            <a asp-controller="Admin" asp-action="Users" class="@LinkClass("Admin", "Users")">
+                <i class="bi bi-people-fill text-body-emphasis me-2"></i> Kullanıcı Yönetimi
+            </a>
+            <a asp-controller="Admin" asp-action="ReportedMessages" class="@LinkClass("Admin", "ReportedMessages")">
+                <i class="bi bi-shield-exclamation text-warning me-2"></i> Şikayet Havuzu
+            </a>
+        </div>
+    </div>
+}

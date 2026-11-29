@@ -1,0 +1,49 @@
+@model List<IdentityMail.Web.Entities.Category>
+@{
+    ViewData["Title"] = "Kategorilerim";
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold text-body-emphasis mb-1"><i class="bi bi-bookmark-fill text-info me-2"></i> Kategorilerim</h4>
+            <p class="text-muted small mb-0">Mesajlarınızı düzenlemek için kullandığınız etiketler.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary rounded-3">
+            <i class="bi bi-plus-lg me-1"></i> Yeni Kategori Ekle
+        </a>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="list-group list-group-flush">
+            @foreach (var item in Model)
+            {
+                <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
+                    <div>
+                        <i class="bi bi-bookmark-fill text-info me-2"></i>
+                        <span class="fw-semibold">@item.Name</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary rounded-3" title="Düzenle">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Sil">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-bookmark fs-1 d-block mb-2 text-secondary"></i>
+            Henüz hiç kategoriniz yok.
+        </div>
+    }
+</div>

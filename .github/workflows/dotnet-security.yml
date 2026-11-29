@@ -1,0 +1,35 @@
+name: .NET security checks
+
+on:
+  push:
+    branches: [ main, "security/**" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore MyAcademy_IdentityMailProject.slnx
+
+      - name: Build
+        run: dotnet build MyAcademy_IdentityMailProject.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test MyAcademy_IdentityMailProject.slnx --configuration Release --no-build --logger "trx;LogFileName=security-tests.trx"
+
+      - name: Check vulnerable dependencies
+        run: dotnet list IdentityMail.Web/IdentityMail.Web.csproj package --vulnerable --include-transitive

@@ -1,0 +1,16 @@
+@model ConfirmEmailViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "E-posta Doğrulama";
+}
+
+<div class="card border-0 shadow-lg rounded-4 p-4 bg-body text-center" style="width:100%; max-width:400px;">
+    <i class="bi bi-envelope-check text-primary" style="font-size: 3.5rem;"></i>
+    <h4 class="fw-bold mt-3">E-posta adresinizi doğrulayın</h4>
+    <p class="text-muted small">Devam etmek için aşağıdaki düğmeye basın.</p>
+    <form asp-action="ConfirmEmail" method="post">
+        <input asp-for="UserId" type="hidden" />
+        <input asp-for="Token" type="hidden" />
+        <button type="submit" class="btn btn-primary px-4 py-2 mt-2 rounded-3 fw-bold">E-postamı Doğrula</button>
+    </form>
+</div>

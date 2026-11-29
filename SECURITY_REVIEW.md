@@ -1,0 +1,50 @@
+# Ulak Security Review
+
+Scope: static source review and hardening of the independent `Ulak-Security` working copy. The original `Ulak` repository was not modified.
+
+## Implemented on `security/hardening`
+
+### Identity and account lifecycle
+- Removed the hard-coded administrator and demo-user accounts/passwords from automatic seeding.
+- Automatically deactivates the 19 exact legacy accounts created by the previous seeder, including `admin@ulak.com`, and removes their roles while preserving their existing messages.
+- Required confirmed email before sign-in.
+- Added a one-time, explicit first-administrator provisioning command using environment variables; it refuses to overwrite an existing account.
+- Added a confirmation-resend flow with generic responses to reduce account enumeration.
+- Changed email confirmation so a GET link preview does not mutate account state; confirmation requires an antiforgery-protected POST.
+- Uses a configured canonical HTTPS `PublicBaseUrl` for confirmation and password-reset links, not the incoming Host header.
+- Preserves Identity security-stamp validation and checks active-account status on authenticated requests.
+- Shortened the security-stamp validation interval to one minute.
+- Prevents administrators from deactivating or demoting the last active administrator and revokes sessions after admin role/status changes.
+- Added per-IP fixed-window throttling to login, registration, password recovery, confirmation, and resend POST endpoints, plus message and profile upload endpoints.
+
+### Files and content
+- Validates file signatures against allowed extensions.
+- Checks Office Open XML archive structure, archive entry count, uncompressed size, and traversal-style paths.
+- Rejects invalid UTF-8 text and oversized files.
+- Validates JPEG/PNG/GIF signatures and dimensions from bounded headers without invoking a third-party image decoder.
+- Stores message attachments outside the web root, assigns server-generated storage names, sanitizes display names, and forces binary downloads.
+- Constrains attachment file paths to the storage directory.
+- Added 14 automated tests covering file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, size limits, image header/dimension validation, and HTML/XSS sanitization.
+
+### Application and deployment
+- Added security headers, an explicit production host allowlist, and a restrictive Content-Security-Policy compatible with the current UI.
+- Moved Bootstrap and jQuery assets to local project assets; removed external Google Fonts dependencies.
+- Keeps production database migrations out of application startup. Development migrations remain automatic.
+- Removed local database and SMTP defaults from base appsettings; production now requires external configuration. Updated the vulnerable Pkcs dependency and removed the ImageSharp package after CI identified both its decoder advisories and its new license gate.
+- SMTP credentials are not logged; development email links are logged locally without attempting SMTP.
+- Added GitHub Actions build/test/dependency checks and weekly Dependabot updates.
+- Removed 16 public screenshots that displayed account names, email addresses, or profile imagery; updated both READMEs to remove stale seeded credentials and setup instructions.
+- Added `DEPLOYMENT.md` with production setup, migration, and first-admin instructions.
+
+## Remaining production requirements
+
+1. Configure the real SQL Server connection string, canonical HTTPS URL, and SMTP credentials in the hosting platform's secret manager.
+2. Apply the reviewed database migration as a deployment step.
+3. Provision the first administrator with the documented one-time command.
+4. Run the GitHub Actions workflow and resolve any build, test, or dependency findings.
+5. Configure malware scanning for uploaded files before enabling public production use. Signature checks reduce risk but are not a substitute for antivirus/content-disarm scanning.
+6. Complete runtime integration tests for authorization/IDOR, account lockout and email flows, reverse-proxy/TLS behavior, and backup/restore.
+
+## Verification limits
+
+The latest completed GitHub Actions run reported a successful Release build with zero warnings and zero errors, all 14 tests passing, and `dotnet list package --vulnerable --include-transitive` reporting no vulnerable packages. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
