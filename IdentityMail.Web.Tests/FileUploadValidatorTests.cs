@@ -1,3 +1,4 @@
+using Xunit;
 using System.IO.Compression;
 using IdentityMail.Web.Helpers;
 using Microsoft.AspNetCore.Http;
