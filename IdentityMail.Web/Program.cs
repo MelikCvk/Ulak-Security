@@ -186,8 +186,10 @@ static async Task ProvisionFirstAdminAsync(IServiceProvider services)
 {
     var email = Environment.GetEnvironmentVariable("ULAK_ADMIN_EMAIL");
     var password = Environment.GetEnvironmentVariable("ULAK_ADMIN_PASSWORD");
-    if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-        throw new InvalidOperationException("Set ULAK_ADMIN_EMAIL and ULAK_ADMIN_PASSWORD before using --create-admin.");
+    if (string.IsNullOrWhiteSpace(email) || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
+        throw new InvalidOperationException("ULAK_ADMIN_EMAIL must contain a valid email address.");
+    if (string.IsNullOrWhiteSpace(password) || password.Length < 16)
+        throw new InvalidOperationException("ULAK_ADMIN_PASSWORD must contain at least 16 characters and satisfy the configured Identity password policy.");
 
     using var scope = services.CreateScope();
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
