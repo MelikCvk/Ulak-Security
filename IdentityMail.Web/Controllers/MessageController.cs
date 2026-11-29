@@ -177,6 +177,13 @@ public class MessageController : Controller
         ViewBag.Categories = await _context.Categories.Where(x => x.UserId == CurrentUserId).ToListAsync();
         if (!ModelState.IsValid && actionType != "draft") return View(model);
 
+        if (model.CategoryId.HasValue &&
+            !await _context.Categories.AnyAsync(c => c.Id == model.CategoryId.Value && c.UserId == CurrentUserId))
+        {
+            ModelState.AddModelError(nameof(model.CategoryId), "Seçilen kategori size ait değil.");
+            return View(model);
+        }
+
         var receiver = await _userManager.FindByEmailAsync(model.ReceiverEmail);
         if (receiver == null && actionType != "draft")
         {
@@ -284,8 +291,8 @@ public class MessageController : Controller
         var filePath = Path.Combine(AttachmentStorageRoot, attachment.StoredFileName);
         if (!System.IO.File.Exists(filePath)) return NotFound();
 
-        var contentType = string.IsNullOrEmpty(attachment.ContentType) ? "application/octet-stream" : attachment.ContentType;
-        return PhysicalFile(filePath, contentType, attachment.FileName);
+        // Never trust the client-supplied MIME type when serving an uploaded file.
+        return PhysicalFile(filePath, "application/octet-stream", Path.GetFileName(attachment.FileName));
     }
 
     [HttpPost]
@@ -461,6 +468,11 @@ public class MessageController : Controller
 
     private async Task<MessageListViewModel> ApplyFiltersAndPagination(IQueryable<UserMessage> query, MessageListViewModel filter)
     {
+        filter.CurrentPage = Math.Max(1, filter.CurrentPage);
+        filter.PageSize = Math.Clamp(filter.PageSize, 10, 100);
+        if (filter.SearchTerm?.Length > 100)
+            filter.SearchTerm = filter.SearchTerm[..100];
+
         filter.Categories = await _context.Categories.Where(x => x.UserId == CurrentUserId).ToListAsync();
         filter.CurrentUserId = CurrentUserId;
 
