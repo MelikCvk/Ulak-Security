@@ -272,3 +272,15 @@ Geliştirilme amacı: **MyAcademy eğitim programı — 2. Proje**
 ⭐ Projeyi beğendiyseniz bir yıldız bırakmayı unutmayın!
 
 </div>
+
+
+## Yönetici hesabının güvenli oluşturulması
+
+Uygulama artık varsayılan yönetici hesabı veya sabit yönetici parolası oluşturmaz. İlk yönetici hesabını güvenli biçimde oluşturmak için dağıtım ortamında şu iki gizli yapılandırma değerini tanımlayın:
+
+- `BootstrapAdmin__Email`: Yönetici hesabının e-posta adresi
+- `BootstrapAdmin__Password`: En az 16 karakterli güçlü parola
+
+Bu değerleri kaynak koda veya `appsettings.json` dosyasına yazmayın. Dağıtım platformunun gizli değişken/secret yönetimini kullanın. Uygulama başlangıcında bu değerler tanımlıysa hesap oluşturulur ve Admin rolü atanır. Tanımlı değilse varsayılan yönetici hesabı oluşturulmaz.
+
+Demo kullanıcılar ve örnek mesajlar yalnızca `Development` ortamında oluşturulur.
