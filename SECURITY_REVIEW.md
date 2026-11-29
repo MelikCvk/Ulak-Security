@@ -23,7 +23,7 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Validates JPEG/PNG/GIF signatures and dimensions from bounded headers without invoking a third-party image decoder.
 - Stores message attachments outside the web root, assigns server-generated storage names, sanitizes display names, and forces binary downloads.
 - Constrains attachment file paths to the storage directory.
-- Added unit tests for file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, and size limits.
+- Added 11 automated tests covering file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, size limits, and image header/dimension validation.
 
 ### Application and deployment
 - Added security headers, an explicit production host allowlist, and a restrictive Content-Security-Policy compatible with the current UI.
@@ -32,6 +32,7 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Removed local database and SMTP defaults from base appsettings; production now requires external configuration. Updated the vulnerable Pkcs dependency and removed the ImageSharp package after CI identified both its decoder advisories and its new license gate.
 - SMTP credentials are not logged; development email links are logged locally without attempting SMTP.
 - Added GitHub Actions build/test/dependency checks and weekly Dependabot updates.
+- Removed 16 public screenshots that displayed account names, email addresses, or profile imagery; updated both READMEs to remove stale seeded credentials and setup instructions.
 - Added `DEPLOYMENT.md` with production setup, migration, and first-admin instructions.
 
 ## Remaining production requirements
@@ -45,4 +46,4 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 
 ## Verification limits
 
-The source files and repository configuration were re-fetched and checked after edits. The .NET SDK is not installed in the current execution environment, so a local `dotnet build`, `dotnet test`, SQL Server migration, SMTP delivery test, and live penetration test could not be run here. The GitHub Actions workflow is configured to run those build/test checks after push. This branch must not be described as production-certified until CI and the deployment checks pass.
+The latest code revision completed the GitHub Actions workflow successfully: Release build passed, all 11 tests passed, and `dotnet list package --vulnerable --include-transitive` reported no vulnerable packages. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
