@@ -458,7 +458,7 @@ public class MessageController : Controller
 
     private static string GetSafeDisplayFileName(string? originalName)
     {
-        var fileName = Path.GetFileName((originalName ?? string.Empty).Replace('\\\\', '/'));
+        var fileName = Path.GetFileName((originalName ?? string.Empty).Replace('\\', '/'));
         var safeName = new string(fileName.Where(ch => !char.IsControl(ch)).Take(180).ToArray()).Trim();
         return string.IsNullOrWhiteSpace(safeName) ? "attachment" : safeName;
     }
