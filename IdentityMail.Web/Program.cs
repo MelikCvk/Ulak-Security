@@ -18,6 +18,10 @@ if (!builder.Environment.IsDevelopment())
     if (!Uri.TryCreate(publicBaseUrl, UriKind.Absolute, out var publicUri) || publicUri.Scheme != Uri.UriSchemeHttps)
         throw new InvalidOperationException("Production requires an absolute HTTPS PublicBaseUrl.");
 
+    var allowedHosts = builder.Configuration["AllowedHosts"];
+    if (string.IsNullOrWhiteSpace(allowedHosts) || allowedHosts == "*")
+        throw new InvalidOperationException("Production requires an explicit AllowedHosts value.");
+
     var requiredEmailSettings = new[]
     {
         "EmailSettings:SmtpServer",
