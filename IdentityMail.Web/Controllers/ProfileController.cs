@@ -4,6 +4,7 @@ using IdentityMail.Web.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace IdentityMail.Web.Controllers;
 
@@ -37,6 +38,7 @@ public class ProfileController : Controller
     }
 
     [HttpPost]
+    [EnableRateLimiting("uploads")]
     public async Task<IActionResult> Index(ProfileEditViewModel model)
     {
         var user = await _userManager.GetUserAsync(User);
