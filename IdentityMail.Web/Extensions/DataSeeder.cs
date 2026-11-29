@@ -58,6 +58,11 @@ public static class DataSeeder
             if (!changed)
                 continue;
 
+            legacyUser.IsActive = false;
+            var updateResult = await userManager.UpdateAsync(legacyUser);
+            if (!updateResult.Succeeded)
+                throw new InvalidOperationException($"Could not disable legacy demo account {email}.");
+
             if (roles.Count > 0)
             {
                 var removeRolesResult = await userManager.RemoveFromRolesAsync(legacyUser, roles);
@@ -65,12 +70,9 @@ public static class DataSeeder
                     throw new InvalidOperationException($"Could not remove legacy roles for {email}.");
             }
 
-            legacyUser.IsActive = false;
-            var updateResult = await userManager.UpdateAsync(legacyUser);
-            if (!updateResult.Succeeded)
-                throw new InvalidOperationException($"Could not disable legacy demo account {email}.");
-
-            await userManager.UpdateSecurityStampAsync(legacyUser);
+            var stampResult = await userManager.UpdateSecurityStampAsync(legacyUser);
+            if (!stampResult.Succeeded)
+                throw new InvalidOperationException($"Could not revoke sessions for legacy demo account {email}.");
         }
     }
 }
