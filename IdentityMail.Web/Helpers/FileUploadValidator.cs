@@ -59,7 +59,7 @@ public static class FileUploadValidator
                 _ => false
             };
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or DecoderFallbackException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException)
         {
             return false;
         }
