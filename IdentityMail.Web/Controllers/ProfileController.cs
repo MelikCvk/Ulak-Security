@@ -47,7 +47,8 @@ public class ProfileController : Controller
 
         if (model.ProfileImage != null && model.ProfileImage.Length > 0)
         {
-            if (!FileUploadValidator.IsAllowedImage(model.ProfileImage))
+            if (!FileUploadValidator.IsAllowedImage(model.ProfileImage) ||
+                !await FileUploadValidator.IsAllowedAttachmentAsync(model.ProfileImage))
             {
                 ModelState.AddModelError(nameof(model.ProfileImage), "Yalnızca JPG, PNG, GIF veya WEBP formatında, en fazla 5MB boyutunda bir görsel yükleyebilirsiniz.");
                 return View(model);
@@ -56,6 +57,15 @@ public class ProfileController : Controller
             await using var uploadStream = model.ProfileImage.OpenReadStream();
             try
             {
+                var imageInfo = await Image.IdentifyAsync(uploadStream);
+                if (imageInfo == null || imageInfo.Width > 4096 || imageInfo.Height > 4096 ||
+                    (long)imageInfo.Width * imageInfo.Height > 20_000_000)
+                {
+                    ModelState.AddModelError(nameof(model.ProfileImage), "Görsel boyutları izin verilen sınırı aşıyor.");
+                    return View(model);
+                }
+
+                uploadStream.Position = 0;
                 using var decoded = await Image.LoadAsync(uploadStream);
             }
             catch (UnknownImageFormatException)
