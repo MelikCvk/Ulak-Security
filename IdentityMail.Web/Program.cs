@@ -48,6 +48,13 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Events.OnValidatePrincipal = async context =>
     {
         var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<AppUser>>();
+        if (context.Principal is null)
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+            return;
+        }
+
         var user = await userManager.GetUserAsync(context.Principal);
         if (user is null || !user.IsActive)
         {
