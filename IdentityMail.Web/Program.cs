@@ -112,6 +112,7 @@ app.MapControllerRoute(
     pattern: "{controller=Message}/{action=Inbox}/{id?}");
 
 await DataSeeder.SeedRolesAsync(app.Services);
+await DataSeeder.SeedBootstrapAdminAsync(app.Services, builder.Configuration);
 if (app.Environment.IsDevelopment())
 {
     await DataSeeder.SeedAsync(app.Services);
