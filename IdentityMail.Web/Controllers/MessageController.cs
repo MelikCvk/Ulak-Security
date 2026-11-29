@@ -296,7 +296,7 @@ public class MessageController : Controller
         if (!System.IO.File.Exists(filePath)) return NotFound();
 
         var contentType = string.IsNullOrEmpty(attachment.ContentType) ? "application/octet-stream" : attachment.ContentType;
-        return PhysicalFile(filePath, contentType, attachment.FileName);
+        return PhysicalFile(filePath, "application/octet-stream", attachment.FileName);
     }
 
     [HttpPost]
@@ -472,6 +472,9 @@ public class MessageController : Controller
 
     private async Task<MessageListViewModel> ApplyFiltersAndPagination(IQueryable<UserMessage> query, MessageListViewModel filter)
     {
+        filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
+        filter.CurrentPage = Math.Max(filter.CurrentPage, 1);
+
         filter.Categories = await _context.Categories.Where(x => x.UserId == CurrentUserId).ToListAsync();
         filter.CurrentUserId = CurrentUserId;
 
@@ -506,6 +509,7 @@ public class MessageController : Controller
         filter.TotalCount = await query.CountAsync();
         filter.TotalPages = (int)Math.Ceiling(filter.TotalCount / (double)filter.PageSize);
         if (filter.TotalPages == 0) filter.TotalPages = 1;
+        filter.CurrentPage = Math.Min(filter.CurrentPage, filter.TotalPages);
 
         filter.Messages = await query.Skip((filter.CurrentPage - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync();
 
