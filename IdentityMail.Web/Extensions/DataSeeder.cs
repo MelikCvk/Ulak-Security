@@ -27,6 +27,50 @@ public static class DataSeeder
         }
     }
 
+    public static async Task SeedBootstrapAdminAsync(IServiceProvider serviceProvider, IConfiguration configuration)
+    {
+        var email = configuration["BootstrapAdmin:Email"];
+        var password = configuration["BootstrapAdmin:Password"];
+
+        if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(password))
+            return;
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password) || password.Length < 16)
+            throw new InvalidOperationException("BootstrapAdmin:Email and a password of at least 16 characters must both be configured.");
+
+        using var scope = serviceProvider.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var user = await userManager.FindByEmailAsync(email);
+
+        if (user == null)
+        {
+            user = new AppUser
+            {
+                FirstName = "Ulak",
+                LastName = "Admin",
+                Email = email,
+                UserName = email,
+                EmailConfirmed = true,
+                IsActive = true
+            };
+
+            var createResult = await userManager.CreateAsync(user, password);
+            if (!createResult.Succeeded)
+                throw new InvalidOperationException(string.Join("; ", createResult.Errors.Select(x => x.Description)));
+        }
+        else if (!user.IsActive || !user.EmailConfirmed)
+        {
+            throw new InvalidOperationException("The configured bootstrap admin must be active and have a confirmed email.");
+        }
+
+        if (!await userManager.IsInRoleAsync(user, "Admin"))
+        {
+            var roleResult = await userManager.AddToRoleAsync(user, "Admin");
+            if (!roleResult.Succeeded)
+                throw new InvalidOperationException(string.Join("; ", roleResult.Errors.Select(x => x.Description)));
+        }
+    }
+
     // Demo accounts and sample content are created only in Development.
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
@@ -181,7 +225,7 @@ public static class DataSeeder
                 context.MessageReports.Add(new MessageReport
                 {
                     UserMessageId = reportTarget.Id,
-                    ReportedByUserId = admin.Id,
+                    ReportedByUserId = reportTarget.ReceiverId,
                     Reason = "Uygunsuz kelime kullanımı ve spam bildirimi.",
                     ReportDate = DateTime.Now.AddDays(-1)
                 });
