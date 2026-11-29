@@ -260,7 +260,7 @@ public class MessageController : Controller
                 var storedName = $"{Guid.NewGuid()}{ext}";
                 var filePath = Path.Combine(AttachmentStorageRoot, storedName);
 
-                using (var stream = new FileStream(filePath, FileMode.Create))
+                using (var stream = new FileStream(filePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     await file.CopyToAsync(stream);
                 }
