@@ -75,7 +75,7 @@ public class FileUploadValidatorTests
     [Fact]
     public void RejectsFilesLargerThanConfiguredLimit()
     {
-        var file = CreateFile("document.pdf", new byte[FileUploadValidator.MaxAttachmentSizeBytes + 1]);
+        var file = CreateFile("document.pdf", new byte[(int)FileUploadValidator.MaxAttachmentSizeBytes + 1]);
         Assert.False(FileUploadValidator.IsAllowedAttachment(file));
     }
 
