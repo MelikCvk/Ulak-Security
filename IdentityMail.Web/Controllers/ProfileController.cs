@@ -4,7 +4,7 @@ using IdentityMail.Web.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using SixLabors.ImageSharp;
+using SkiaSharp;
 
 namespace IdentityMail.Web.Controllers;
 
@@ -55,22 +55,31 @@ public class ProfileController : Controller
             }
 
             await using var uploadStream = model.ProfileImage.OpenReadStream();
-            try
-            {
-                var imageInfo = await Image.IdentifyAsync(uploadStream);
-                if (imageInfo == null || imageInfo.Width > 4096 || imageInfo.Height > 4096 ||
-                    (long)imageInfo.Width * imageInfo.Height > 20_000_000)
-                {
-                    ModelState.AddModelError(nameof(model.ProfileImage), "Görsel boyutları izin verilen sınırı aşıyor.");
-                    return View(model);
-                }
+            using var imageBuffer = new MemoryStream();
+            await uploadStream.CopyToAsync(imageBuffer);
+            var imageBytes = imageBuffer.ToArray();
 
-                uploadStream.Position = 0;
-                using var decoded = await Image.LoadAsync(uploadStream);
-            }
-            catch (UnknownImageFormatException)
+            using var imageData = SKData.CreateCopy(imageBytes);
+            using var codec = SKCodec.Create(imageData);
+            if (codec == null)
             {
                 ModelState.AddModelError(nameof(model.ProfileImage), "Yüklenen dosya geçerli bir görsel değil.");
+                return View(model);
+            }
+
+            var imageInfo = codec.Info;
+            if (imageInfo.Width <= 0 || imageInfo.Height <= 0 ||
+                imageInfo.Width > 4096 || imageInfo.Height > 4096 ||
+                (long)imageInfo.Width * imageInfo.Height > 20_000_000)
+            {
+                ModelState.AddModelError(nameof(model.ProfileImage), "Görsel boyutları izin verilen sınırı aşıyor.");
+                return View(model);
+            }
+
+            using var decoded = SKBitmap.Decode(codec);
+            if (decoded == null)
+            {
+                ModelState.AddModelError(nameof(model.ProfileImage), "Yüklenen dosya çözümlenemedi.");
                 return View(model);
             }
 
@@ -81,11 +90,7 @@ public class ProfileController : Controller
             Directory.CreateDirectory(uploadPath);
             var filePath = Path.Combine(uploadPath, fileName);
 
-            uploadStream.Position = 0;
-            using (var fileStream = new FileStream(filePath, FileMode.Create))
-            {
-                await uploadStream.CopyToAsync(fileStream);
-            }
+            await System.IO.File.WriteAllBytesAsync(filePath, imageBytes);
 
             user.ProfileImageUrl = $"/uploads/profiles/{fileName}";
         }
