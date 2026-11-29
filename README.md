@@ -30,7 +30,7 @@ Proje iki ana katmandan oluşur:
 - 📥 **Kullanıcı Alanı:** Giriş yapmış her kullanıcının erişebildiği; gelen kutusu, gönderilenler, önemli mesajlar, taslaklar, çöp kutusu, kategori yönetimi, profil ve engellenen kullanıcılar bölümleri.
 - 🔐 **Yönetim Paneli (Admin):** `Admin` rolündeki kullanıcıların erişebildiği; site geneli istatistikler, kullanıcı/rol yönetimi ve şikayet edilen mesajların incelendiği kontrol merkezi.
 
-Veri tabanı tarafı tamamen **Entity Framework Core (Code-First)** ile yönetilir; örnek (seed) kullanıcılar, kategoriler ve mesajlar da elle girilmiş sabit veri değil, uygulama ilk açıldığında **programatik olarak üretilen** dinamik verilerdir.
+Veri tabanı **Entity Framework Core (Code-First)** ile yönetilir. Uygulama varsayılan yönetici veya demo kullanıcı parolası üretmez; gerekli roller oluşturulur. Üretimde veritabanı geçişleri dağıtım adımı olarak uygulanır.
 
 ---
 
@@ -40,7 +40,7 @@ Veri tabanı tarafı tamamen **Entity Framework Core (Code-First)** ile yönetil
 - Kayıt olma, giriş yapma, şifremi unuttum / e-posta bağlantısıyla şifre sıfırlama
 - Art arda 5 başarısız girişte **hesap kilitleme** (15 dakika)
 - Güçlü şifre politikası (en az 8 karakter, büyük + küçük harf + rakam)
-- Profil düzenleme (ad, soyad, profil fotoğrafı — tür/boyut/gerçek görsel doğrulaması ile)
+- Profil düzenleme (ad, soyad, JPG/PNG/GIF profil görseli — dosya imzası ve boyut sınırları kontrolü ile)
 
 ### 📬 Mesajlaşma
 - Gelen kutusu, gönderilenler, önemli mesajlar, taslaklar, çöp kutusu
@@ -67,29 +67,7 @@ Veri tabanı tarafı tamamen **Entity Framework Core (Code-First)** ile yönetil
 
 ## 📸 Proje Ekran Görüntüleri
 
-### 🔑 Kimlik Doğrulama
-<p align="center"><img src="screenshots/1_Login.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/2_LoginUnuttum.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/3_LoginKayıt.jpg" width="100%"></p>
-
-### 📬 Mesajlaşma
-<p align="center"><img src="screenshots/4_GelenKutusu.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/4_GelenKutusuDetay.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/5_Gönderilenler.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/5_GönderilenlerDetay.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/6_ÖnemliMesajlar.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/7_Taslaklar.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/8_ÇöpKutusu.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/9_Kategorilerim.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/10_KategoriEkle.jpg" width="100%"></p>
-
-### 🛡️ Yönetim Paneli
-<p align="center"><img src="screenshots/11_İstasitikPaneli.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/12_KullanıcıYönetimi.jpg" width="100%"></p>
-<p align="center"><img src="screenshots/13_ŞikayetHavuzu.jpg" width="100%"></p>
-
-### 🎨 Karanlık Mod
-<p align="center"><img src="screenshots/14_KaranlıkMod.jpg" width="100%"></p>
+Güvenlik ve gizlilik nedeniyle kullanıcı adı, e-posta adresi veya örnek mesaj içerebilen ekran görüntüleri bu depoda yayımlanmamaktadır.
 
 ---
 
@@ -105,7 +83,7 @@ Veri tabanı tarafı tamamen **Entity Framework Core (Code-First)** ile yönetil
 | **Frontend** | Razor Views (`.cshtml`), Bootstrap 5.3, Bootstrap Icons, jQuery |
 | **Zengin Metin Editörü** | Quill.js |
 | **HTML Temizleme** | HtmlSanitizer |
-| **Görsel Doğrulama** | SixLabors.ImageSharp |
+| **Görsel Doğrulama** | JPEG/PNG/GIF başlık ve boyut kontrolleri |
 | **Mimari Desen** | MVC (Model – View – Controller) + ViewComponent'ler |
 | **Lisans** | MIT |
 
@@ -159,10 +137,10 @@ IdentityMail.Web/
 │   ├── Auth/, Message/, Category/, Block/, Profile/, Admin/, Shared/
 │
 ├── Extensions/
-│   └── DataSeeder.cs                # Programatik örnek veri üretimi (kullanıcı/mesaj/kategori)
+│   └── DataSeeder.cs                # Rol oluşturma; migration yalnızca Development ortamında
 │
 ├── Migrations/                 # EF Core veritabanı migration geçmişi
-├── App_Data/message-attachments/  # Mesaj ekleri (wwwroot dışında, korumalı)
+├── App_Data/message-attachments/  # Çalışma zamanında oluşturulan ek deposu (Git'e alınmaz)
 ├── wwwroot/                    # Statik dosyalar (css, js, lib, görseller)
 ├── Program.cs                  # Uygulama başlangıç/middleware yapılandırması
 └── appsettings.json
@@ -197,52 +175,42 @@ Uygulama, **Code-First** yaklaşımıyla EF Core Migrations üzerinden yönetile
 
 ### Ön Gereksinimler
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- SQL Server / SQL Server Express (LocalDB da uygundur)
+- SQL Server / SQL Server Express
 - Visual Studio 2022+ / Visual Studio Code
 
-### Adımlar
+### Yerel geliştirme
 
-**1. Projeyi açın**
+1. Depoyu klonlayın ve proje klasörüne geçin:
+   ```bash
+   git clone https://github.com/MelikCvk/Ulak-Security.git
+   cd Ulak-Security/IdentityMail.Web
+   ```
+2. Yerel SQL Server bağlantısını `appsettings.Development.json` içinde yapılandırın. Bu dosya yalnızca geliştirme içindir; üretim bağlantı bilgilerini kaynak koda yazmayın.
+3. HTTPS profiliyle çalıştırın:
+   ```bash
+   dotnet restore
+   dotnet run --launch-profile https
+   ```
+4. Uygulamayı `https://localhost:7116` adresinde açın. Development ortamında migration'lar otomatik uygulanır. E-posta bağlantıları uygulama günlüğüne yazılır; gerçek SMTP gönderimi yapılmaz.
+
+### İlk yönetici hesabı
+
+Varsayılan yönetici hesabı veya sabit parola yoktur. İlk yönetici hesabı için güvenli ortam değişkenlerini ayarlayın:
+
+- `ULAK_ADMIN_EMAIL`
+- `ULAK_ADMIN_PASSWORD`
+
+Ardından proje kökünden bir defa çalıştırın:
+
 ```bash
-cd IdentityMail.Web
+dotnet run --project IdentityMail.Web/IdentityMail.Web.csproj -- --create-admin
 ```
 
-**2. Veritabanı bağlantısını yapılandırın**
+Parolayı komut satırına veya kaynak koda yazmayın. İşlem tamamlandıktan sonra `ULAK_ADMIN_PASSWORD` ortam değişkenini kaldırın.
 
-`appsettings.json` içindeki bağlantı dizesini kendi SQL Server ortamınıza göre güncelleyin:
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=IdentityMailDb;Integrated Security=True;TrustServerCertificate=True;"
-}
-```
+### Üretim kurulumu
 
-**3. (Opsiyonel) E-posta ayarları**
-
-Gerçek e-posta gönderimi için `EmailSettings` bölümünü kendi SMTP bilgilerinizle doldurun. Doldurmasanız da sorun değil — **Development** ortamında gönderilecek her e-postanın içeriği (doğrulama bağlantısı, şifre sıfırlama linki vb.) konsola da yazdırılır, böylece gerçek SMTP olmadan test edebilirsiniz.
-
-**4. Uygulamayı çalıştırın**
-```bash
-dotnet run
-```
-Uygulama ilk açılışta veritabanını otomatik oluşturur, migration'ları uygular ve örnek (seed) verilerle doldurur — elle ekstra bir kurulum adımı gerekmez.
-
-**5. Tarayıcıda açın**
-```
-https://localhost:7116
-```
-
-### 🔑 Test Hesapları
-
-Seed işlemi sonrası aşağıdaki hesaplar hazır gelir:
-
-| Rol | E-posta | Şifre |
-|---|---|---|
-| Admin | `admin@ulak.com` | `Admin123!` |
-| Kullanıcı (örnek) | `ali.celik4@ulak.com` | `Test123!` |
-
-Diğer seed kullanıcılarının e-postaları `ad.soyadN@ulak.com` formatındadır. Seed verisi (kullanıcılar, kategoriler, mesajlar) tamamen programatik olarak üretilir, elle girilmiş sabit veri içermez.
-
----
+Üretim SMTP, SQL Server, HTTPS alan adı, izin verilen host listesi ve migration adımları için [DEPLOYMENT.md](DEPLOYMENT.md) dosyasını izleyin. Üretimde uygulama başlangıcında otomatik migration çalıştırılmaz.
 
 ## 🔒 Güvenlik Notu
 
@@ -250,12 +218,12 @@ Bu proje bir **eğitim projesi** olarak geliştirilmiştir; yine de aşağıdaki
 
 - Tüm formlarda **CSRF koruması** aktiftir (global antiforgery filtresi)
 - Mesaj gövdesi kaydedilmeden önce **HTML sanitize edilir** (XSS koruması)
-- Profil fotoğrafı ve mesaj ekleri; uzantı, MIME türü ve boyut kontrolünden geçer, profil görselleri ayrıca gerçek bir görsel olup olmadığı için decode edilir
+- Profil fotoğrafları ve mesaj ekleri uzantı, içerik imzası ve boyut sınırlarından geçer; JPEG/PNG/GIF başlıkları boyut açısından kontrol edilir
 - Mesaj ekleri `wwwroot` dışında saklanır ve yalnızca mesajın tarafları (gönderen/alıcı) indirebilir
 - Şifreler ASP.NET Identity'nin standart PBKDF2 tabanlı **tek yönlü hash'i** ile saklanır — geri döndürülemez
 - Art arda başarısız giriş denemelerinde **hesap kilitleme** devrededir
 
-Üretim (production) ortamına taşımadan önce gerçek SMTP kimlik bilgilerinin `appsettings.json` yerine ortam değişkenleri / Secret Manager üzerinden yönetilmesi önerilir.
+Üretim ortamı için SMTP ve SQL Server bilgileri, `PublicBaseUrl` ve `AllowedHosts` değerleri secret/configuration yöneticisinden sağlanmalıdır. Ayrıntılar `DEPLOYMENT.md` içindedir.
 
 ---
 
@@ -274,13 +242,3 @@ Geliştirilme amacı: **MyAcademy eğitim programı — 2. Proje**
 </div>
 
 
-## Yönetici hesabının güvenli oluşturulması
-
-Uygulama artık varsayılan yönetici hesabı veya sabit yönetici parolası oluşturmaz. İlk yönetici hesabını güvenli biçimde oluşturmak için dağıtım ortamında şu iki gizli yapılandırma değerini tanımlayın:
-
-- `BootstrapAdmin__Email`: Yönetici hesabının e-posta adresi
-- `BootstrapAdmin__Password`: En az 16 karakterli güçlü parola
-
-Bu değerleri kaynak koda veya `appsettings.json` dosyasına yazmayın. Dağıtım platformunun gizli değişken/secret yönetimini kullanın. Uygulama başlangıcında bu değerler tanımlıysa hesap oluşturulur ve Admin rolü atanır. Tanımlı değilse varsayılan yönetici hesabı oluşturulmaz.
-
-Demo kullanıcılar ve örnek mesajlar yalnızca `Development` ortamında oluşturulur.

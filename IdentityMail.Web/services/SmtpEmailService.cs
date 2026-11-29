@@ -20,23 +20,34 @@ public class SmtpEmailService : IEmailService
     {
         if (_environment.IsDevelopment())
         {
-            // Local SMTP credentials are a placeholder in this environment, so mirror every
-            // outgoing email to the console for local testing (confirmation/reset links, etc).
             _logger.LogInformation("[DEV E-POSTA] Alıcı: {ToEmail} | Konu: {Subject}\n{Body}", toEmail, subject, body);
+            return true;
+        }
+
+        var smtpServer = _configuration["EmailSettings:SmtpServer"];
+        var portValue = _configuration["EmailSettings:Port"];
+        var senderEmail = _configuration["EmailSettings:SenderEmail"];
+        var senderPassword = _configuration["EmailSettings:Password"];
+        var senderName = _configuration["EmailSettings:SenderName"];
+
+        if (string.IsNullOrWhiteSpace(smtpServer) ||
+            !int.TryParse(portValue, out var port) || port is < 1 or > 65535 ||
+            string.IsNullOrWhiteSpace(senderEmail) ||
+            string.IsNullOrWhiteSpace(senderPassword) ||
+            string.IsNullOrWhiteSpace(senderName))
+        {
+            _logger.LogError("SMTP configuration is incomplete. Email was not sent.");
+            return false;
         }
 
         try
         {
-            var smtpServer = _configuration["EmailSettings:SmtpServer"] ?? "smtp.gmail.com";
-            var port = int.Parse(_configuration["EmailSettings:Port"] ?? "587");
-            var senderEmail = _configuration["EmailSettings:SenderEmail"] ?? "noreply@ulak.com";
-            var senderPassword = _configuration["EmailSettings:Password"] ?? "";
-            var senderName = _configuration["EmailSettings:SenderName"] ?? "Ulak";
-
             using var client = new SmtpClient(smtpServer, port)
             {
                 Credentials = new NetworkCredential(senderEmail, senderPassword),
-                EnableSsl = true
+                EnableSsl = true,
+                DeliveryMethod = SmtpDeliveryMethod.Network,
+                Timeout = 15000
             };
 
             using var mailMessage = new MailMessage
@@ -51,9 +62,9 @@ public class SmtpEmailService : IEmailService
             await client.SendMailAsync(mailMessage);
             return true;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is SmtpException or InvalidOperationException or ArgumentException)
         {
-            _logger.LogError(ex, "E-posta gönderilirken hata oluştu: {Email}", toEmail);
+            _logger.LogError(ex, "SMTP delivery failed. The recipient address is intentionally omitted from logs.");
             return false;
         }
     }

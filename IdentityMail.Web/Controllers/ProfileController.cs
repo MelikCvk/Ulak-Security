@@ -4,7 +4,7 @@ using IdentityMail.Web.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using SixLabors.ImageSharp;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace IdentityMail.Web.Controllers;
 
@@ -38,6 +38,7 @@ public class ProfileController : Controller
     }
 
     [HttpPost]
+    [EnableRateLimiting("uploads")]
     public async Task<IActionResult> Index(ProfileEditViewModel model)
     {
         var user = await _userManager.GetUserAsync(User);
@@ -49,32 +50,20 @@ public class ProfileController : Controller
         {
             if (!FileUploadValidator.IsAllowedImage(model.ProfileImage))
             {
-                ModelState.AddModelError(nameof(model.ProfileImage), "Yalnızca JPG, PNG, GIF veya WEBP formatında, en fazla 5MB boyutunda bir görsel yükleyebilirsiniz.");
+                ModelState.AddModelError(nameof(model.ProfileImage), "Yalnızca geçerli JPG, PNG veya GIF formatında, en fazla 5MB ve 4096x4096 piksel boyutunda görsel yükleyebilirsiniz.");
                 return View(model);
             }
 
-            await using var uploadStream = model.ProfileImage.OpenReadStream();
-            try
-            {
-                using var decoded = await Image.LoadAsync(uploadStream);
-            }
-            catch (UnknownImageFormatException)
-            {
-                ModelState.AddModelError(nameof(model.ProfileImage), "Yüklenen dosya geçerli bir görsel değil.");
-                return View(model);
-            }
-
-            var ext = Path.GetExtension(model.ProfileImage.FileName);
+            var ext = Path.GetExtension(model.ProfileImage.FileName).ToLowerInvariant();
             var fileName = $"{Guid.NewGuid()}{ext}";
             var uploadPath = Path.Combine(_env.WebRootPath, "uploads", "profiles");
 
             Directory.CreateDirectory(uploadPath);
             var filePath = Path.Combine(uploadPath, fileName);
 
-            uploadStream.Position = 0;
-            using (var fileStream = new FileStream(filePath, FileMode.Create))
+            await using (var fileStream = new FileStream(filePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                await uploadStream.CopyToAsync(fileStream);
+                await model.ProfileImage.CopyToAsync(fileStream);
             }
 
             user.ProfileImageUrl = $"/uploads/profiles/{fileName}";

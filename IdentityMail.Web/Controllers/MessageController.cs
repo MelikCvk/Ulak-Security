@@ -5,6 +5,7 @@ using IdentityMail.Web.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace IdentityMail.Web.Controllers;
@@ -172,6 +173,7 @@ public class MessageController : Controller
 
     [HttpPost]
     [RequestSizeLimit(60_000_000)]
+    [EnableRateLimiting("uploads")]
     public async Task<IActionResult> Compose(SendMessageViewModel model, string actionType, List<IFormFile>? attachments)
     {
         ViewBag.Categories = await _context.Categories.Where(x => x.UserId == CurrentUserId).ToListAsync();
@@ -229,6 +231,17 @@ public class MessageController : Controller
             _context.UserMessages.Add(message);
         }
 
+        if (model.CategoryId.HasValue)
+        {
+            var ownsCategory = await _context.Categories.AnyAsync(
+                c => c.Id == model.CategoryId.Value && c.UserId == CurrentUserId);
+            if (!ownsCategory)
+            {
+                ModelState.AddModelError(nameof(model.CategoryId), "Seçilen kategori bulunamadı.");
+                return View(model);
+            }
+        }
+
         message.ReceiverId = receiver?.Id ?? CurrentUserId;
         message.Subject = model.Subject ?? "Konusuz";
         message.Body = HtmlContentUtils.SanitizeMessageBody(model.Body);
@@ -244,11 +257,11 @@ public class MessageController : Controller
 
             foreach (var file in filesToUpload)
             {
-                var ext = Path.GetExtension(file.FileName);
+                var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
                 var storedName = $"{Guid.NewGuid()}{ext}";
                 var filePath = Path.Combine(AttachmentStorageRoot, storedName);
 
-                using (var stream = new FileStream(filePath, FileMode.Create))
+                using (var stream = new FileStream(filePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     await file.CopyToAsync(stream);
                 }
@@ -256,9 +269,9 @@ public class MessageController : Controller
                 _context.MessageAttachments.Add(new MessageAttachment
                 {
                     UserMessageId = message.Id,
-                    FileName = file.FileName,
+                    FileName = GetSafeDisplayFileName(file.FileName),
                     StoredFileName = storedName,
-                    ContentType = file.ContentType,
+                    ContentType = "application/octet-stream",
                     FileSizeBytes = file.Length
                 });
             }
@@ -281,11 +294,10 @@ public class MessageController : Controller
         if (attachment.UserMessage.SenderId != CurrentUserId && attachment.UserMessage.ReceiverId != CurrentUserId)
             return Forbid();
 
-        var filePath = Path.Combine(AttachmentStorageRoot, attachment.StoredFileName);
+        var filePath = Path.Combine(AttachmentStorageRoot, Path.GetFileName(attachment.StoredFileName));
         if (!System.IO.File.Exists(filePath)) return NotFound();
 
-        var contentType = string.IsNullOrEmpty(attachment.ContentType) ? "application/octet-stream" : attachment.ContentType;
-        return PhysicalFile(filePath, contentType, attachment.FileName);
+        return PhysicalFile(filePath, "application/octet-stream", attachment.FileName);
     }
 
     [HttpPost]
@@ -446,11 +458,18 @@ public class MessageController : Controller
         return RedirectToAction("Detail", new { id = messageId });
     }
 
+    private static string GetSafeDisplayFileName(string? originalName)
+    {
+        var fileName = Path.GetFileName((originalName ?? string.Empty).Replace('\\', '/'));
+        var safeName = new string(fileName.Where(ch => !char.IsControl(ch)).Take(180).ToArray()).Trim();
+        return string.IsNullOrWhiteSpace(safeName) ? "attachment" : safeName;
+    }
+
     private void DeleteAttachmentFilesFromDisk(IEnumerable<MessageAttachment> attachments)
     {
         foreach (var attachment in attachments)
         {
-            var path = Path.Combine(AttachmentStorageRoot, attachment.StoredFileName);
+            var path = Path.Combine(AttachmentStorageRoot, Path.GetFileName(attachment.StoredFileName));
             if (System.IO.File.Exists(path))
             {
                 try { System.IO.File.Delete(path); }
@@ -461,6 +480,9 @@ public class MessageController : Controller
 
     private async Task<MessageListViewModel> ApplyFiltersAndPagination(IQueryable<UserMessage> query, MessageListViewModel filter)
     {
+        filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
+        filter.CurrentPage = Math.Max(filter.CurrentPage, 1);
+
         filter.Categories = await _context.Categories.Where(x => x.UserId == CurrentUserId).ToListAsync();
         filter.CurrentUserId = CurrentUserId;
 
@@ -495,6 +517,7 @@ public class MessageController : Controller
         filter.TotalCount = await query.CountAsync();
         filter.TotalPages = (int)Math.Ceiling(filter.TotalCount / (double)filter.PageSize);
         if (filter.TotalPages == 0) filter.TotalPages = 1;
+        filter.CurrentPage = Math.Min(filter.CurrentPage, filter.TotalPages);
 
         filter.Messages = await query.Skip((filter.CurrentPage - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync();
 

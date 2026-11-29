@@ -361,3 +361,10 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Runtime data and local secrets
+IdentityMail.Web/App_Data/
+IdentityMail.Web/wwwroot/uploads/
+IdentityMail.Web/appsettings.*.local.json
+.env
+.env.*
+!.env.example
