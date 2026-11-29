@@ -292,7 +292,7 @@ public class MessageController : Controller
         if (attachment.UserMessage.SenderId != CurrentUserId && attachment.UserMessage.ReceiverId != CurrentUserId)
             return Forbid();
 
-        var filePath = Path.Combine(AttachmentStorageRoot, attachment.StoredFileName);
+        var filePath = Path.Combine(AttachmentStorageRoot, Path.GetFileName(attachment.StoredFileName));
         if (!System.IO.File.Exists(filePath)) return NotFound();
 
         return PhysicalFile(filePath, "application/octet-stream", attachment.FileName);
@@ -467,7 +467,7 @@ public class MessageController : Controller
     {
         foreach (var attachment in attachments)
         {
-            var path = Path.Combine(AttachmentStorageRoot, attachment.StoredFileName);
+            var path = Path.Combine(AttachmentStorageRoot, Path.GetFileName(attachment.StoredFileName));
             if (System.IO.File.Exists(path))
             {
                 try { System.IO.File.Delete(path); }
