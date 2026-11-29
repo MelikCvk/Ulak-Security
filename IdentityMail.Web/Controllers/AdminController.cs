@@ -98,7 +98,6 @@ public class AdminController : Controller
 
         if (user.IsActive && await _userManager.IsInRoleAsync(user, "Admin"))
         {
-            var activeAdminCount = await _userManager.Users.CountAsync(u => u.IsActive && u.Id != user.Id);
             var otherActiveAdmins = 0;
             foreach (var admin in await _userManager.GetUsersInRoleAsync("Admin"))
             {
