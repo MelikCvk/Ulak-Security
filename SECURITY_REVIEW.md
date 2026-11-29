@@ -20,16 +20,16 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Validates file signatures against allowed extensions.
 - Checks Office Open XML archive structure, archive entry count, uncompressed size, and traversal-style paths.
 - Rejects invalid UTF-8 text and oversized files.
-- Limits profile image dimensions and verifies image decoding with ImageSharp.
+- Validates JPEG/PNG/GIF signatures and dimensions from bounded headers without invoking a third-party image decoder.
 - Stores message attachments outside the web root, assigns server-generated storage names, sanitizes display names, and forces binary downloads.
 - Constrains attachment file paths to the storage directory.
 - Added unit tests for file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, and size limits.
 
 ### Application and deployment
-- Added security headers and a restrictive Content-Security-Policy compatible with the current UI.
+- Added security headers, an explicit production host allowlist, and a restrictive Content-Security-Policy compatible with the current UI.
 - Moved Bootstrap and jQuery assets to local project assets; removed external Google Fonts dependencies.
 - Keeps production database migrations out of application startup. Development migrations remain automatic.
-- Removed local database and SMTP defaults from base appsettings; production now requires external configuration.
+- Removed local database and SMTP defaults from base appsettings; production now requires external configuration. Updated the vulnerable Pkcs dependency and removed the ImageSharp package after CI identified both its decoder advisories and its new license gate.
 - SMTP credentials are not logged; development email links are logged locally without attempting SMTP.
 - Added GitHub Actions build/test/dependency checks and weekly Dependabot updates.
 - Added `DEPLOYMENT.md` with production setup, migration, and first-admin instructions.
