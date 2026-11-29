@@ -26,7 +26,7 @@
 | Frontend | Razor Views, Bootstrap 5.3, jQuery |
 | Rich text | Quill.js |
 | HTML sanitization | HtmlSanitizer |
-| Image validation | SixLabors.ImageSharp |
+| Image validation | Bounded JPEG/PNG/GIF header and dimension checks |
 | License | MIT |
 
 ## Getting started
@@ -37,18 +37,18 @@
 - An SMTP account for email-based features
 
 ### Setup
-1. Clone https://github.com/MelikCvk/Ulak.git
+1. Clone https://github.com/MelikCvk/Ulak-Security.git
 2. Open the solution in Visual Studio or your preferred .NET IDE.
-3. Configure the database connection string and email settings using your local development configuration. Never commit credentials or secrets.
+3. Configure the SQL Server connection in `appsettings.Development.json`. Production database, SMTP, `PublicBaseUrl`, and `AllowedHosts` values must be supplied through environment configuration or a secret manager. Never commit credentials or secrets.
 4. From the solution directory, run:
 
    dotnet restore
 
    dotnet build
 
-5. Apply Entity Framework Core migrations using the project's configured DbContext and migration setup, then run the web application.
+5. Run `dotnet run --launch-profile https` from `IdentityMail.Web`. Development migrations are applied automatically; production migrations must be applied as a deployment step.
 
-Configuration names and migration commands may vary with the current project setup. Check the application configuration and project files before running database commands.
+Production setup, migrations, and first-administrator provisioning are documented in [DEPLOYMENT.md](DEPLOYMENT.md). The application does not seed a default administrator or demo accounts.
 
 ## Project status
 
