@@ -110,7 +110,7 @@ public static class FileUploadValidator
 
     private static bool IsUtf8Text(Stream stream)
     {
-        using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+        using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
         var buffer = new char[4096];
         int read;
         while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
