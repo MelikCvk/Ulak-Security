@@ -34,7 +34,7 @@
 ### Prerequisites
 - .NET 10 SDK
 - Microsoft SQL Server or SQL Server Express
-- An SMTP account for email-based features
+- An SMTP account for production email delivery
 
 ### Setup
 1. Clone https://github.com/MelikCvk/Ulak-Security.git
