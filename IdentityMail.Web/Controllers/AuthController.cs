@@ -41,6 +41,12 @@ public class AuthController : Controller
             return View(model);
         }
 
+        if (!user.EmailConfirmed)
+        {
+            ModelState.AddModelError("", "Giriş yapmadan önce e-posta adresinizi doğrulamanız gerekiyor.");
+            return View(model);
+        }
+
         var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
         if (result.Succeeded)
         {
@@ -101,7 +107,7 @@ public class AuthController : Controller
             await _emailService.SendEmailAsync(user.Email, "Ulak - Hesap Doğrulama",
                 $"Hesabınızı doğrulamak için lütfen <a href='{callbackUrl}'>buraya tıklayınız</a>.");
 
-            TempData["Success"] = "Kayıt başarılı! Lütfen e-postanızı kontrol edin veya doğrudan giriş yapın.";
+            TempData["Success"] = "Kayıt başarılı! Giriş yapabilmek için lütfen e-posta adresinizi doğrulayın.";
             return RedirectToAction("Login");
         }
 
