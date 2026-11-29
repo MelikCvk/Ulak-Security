@@ -255,7 +255,7 @@ public class MessageController : Controller
 
             foreach (var file in filesToUpload)
             {
-                var ext = Path.GetExtension(file.FileName);
+                var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
                 var storedName = $"{Guid.NewGuid()}{ext}";
                 var filePath = Path.Combine(AttachmentStorageRoot, storedName);
 
@@ -267,9 +267,9 @@ public class MessageController : Controller
                 _context.MessageAttachments.Add(new MessageAttachment
                 {
                     UserMessageId = message.Id,
-                    FileName = file.FileName,
+                    FileName = GetSafeDisplayFileName(file.FileName),
                     StoredFileName = storedName,
-                    ContentType = file.ContentType,
+                    ContentType = "application/octet-stream",
                     FileSizeBytes = file.Length
                 });
             }
@@ -295,7 +295,6 @@ public class MessageController : Controller
         var filePath = Path.Combine(AttachmentStorageRoot, attachment.StoredFileName);
         if (!System.IO.File.Exists(filePath)) return NotFound();
 
-        var contentType = string.IsNullOrEmpty(attachment.ContentType) ? "application/octet-stream" : attachment.ContentType;
         return PhysicalFile(filePath, "application/octet-stream", attachment.FileName);
     }
 
@@ -455,6 +454,13 @@ public class MessageController : Controller
         await _context.SaveChangesAsync();
         TempData["Success"] = "Mesaj yöneticiye şikayet edildi.";
         return RedirectToAction("Detail", new { id = messageId });
+    }
+
+    private static string GetSafeDisplayFileName(string? originalName)
+    {
+        var fileName = Path.GetFileName((originalName ?? string.Empty).Replace('\\\\', '/'));
+        var safeName = new string(fileName.Where(ch => !char.IsControl(ch)).Take(180).ToArray()).Trim();
+        return string.IsNullOrWhiteSpace(safeName) ? "attachment" : safeName;
     }
 
     private void DeleteAttachmentFilesFromDisk(IEnumerable<MessageAttachment> attachments)
