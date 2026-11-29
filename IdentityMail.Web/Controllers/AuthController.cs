@@ -3,9 +3,11 @@ using IdentityMail.Web.Models.ViewModels;
 using IdentityMail.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace IdentityMail.Web.Controllers;
 
+[EnableRateLimiting("auth")]
 public class AuthController : Controller
 {
     private readonly UserManager<AppUser> _userManager;
@@ -118,14 +120,28 @@ public class AuthController : Controller
     }
 
     [HttpGet]
+    public IActionResult ConfirmEmail(string userId, string token)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+            return RedirectToAction("Login");
+
+        ViewBag.UserId = userId;
+        ViewBag.Token = token;
+        return View(model: (bool?)null);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmEmail(string userId, string token)
     {
-        if (userId == null || token == null) return RedirectToAction("Login");
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+            return RedirectToAction("Login");
+
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null) return NotFound();
 
         var result = await _userManager.ConfirmEmailAsync(user, token);
-        return View(result.Succeeded);
+        return View(model: result.Succeeded);
     }
 
     [HttpGet]
