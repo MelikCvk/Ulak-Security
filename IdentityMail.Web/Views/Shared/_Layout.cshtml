@@ -1,0 +1,334 @@
+@using Microsoft.AspNetCore.Identity
+@using IdentityMail.Web.Entities
+@inject UserManager<AppUser> UserManager
+@{
+    var currentUser = await UserManager.GetUserAsync(User);
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <script>
+        (function () {
+            try {
+                var theme = localStorage.getItem('ulak-theme') || 'light';
+                document.documentElement.setAttribute('data-bs-theme', theme);
+            } catch (e) { }
+        })();
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Ulak</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+            :root {
+                --app-bg: #f4f6f9;
+                --app-surface: #ffffff;
+                --app-text: #334155;
+                --ulak-brand: #D85A30;
+                --ulak-brand-dark: #712B13;
+                --ulak-brand-light: #F0997B;
+                --ulak-brand-subtle: #FAECE7;
+
+                --bs-primary: #D85A30;
+                --bs-primary-rgb: 216, 90, 48;
+                --bs-primary-text-emphasis: #712B13;
+                --bs-primary-bg-subtle: #FAECE7;
+                --bs-primary-border-subtle: #F0997B;
+            }
+
+            [data-bs-theme="dark"] {
+                --app-bg: #0f172a;
+                --app-surface: #1e293b;
+                --app-text: #e2e8f0;
+
+                --bs-primary: #F0997B;
+                --bs-primary-rgb: 240, 153, 123;
+                --bs-primary-text-emphasis: #F5C4B3;
+                --bs-primary-bg-subtle: #712B13;
+                --bs-primary-border-subtle: #D85A30;
+            }
+
+            body {
+                font-family: 'Plus Jakarta Sans', sans-serif;
+                background-color: var(--app-bg);
+                color: var(--app-text);
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='2' cy='2' r='1.2' fill='%23D85A30' fill-opacity='0.18'/%3E%3C/svg%3E");
+                background-repeat: repeat;
+            }
+
+            [data-bs-theme="dark"] body {
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='2' cy='2' r='1.2' fill='%23F0997B' fill-opacity='0.12'/%3E%3C/svg%3E");
+            }
+
+            .navbar-custom {
+                background-color: var(--app-surface);
+                box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+            }
+
+            .avatar-img {
+                width: 38px;
+                height: 38px;
+                object-fit: cover;
+                border-radius: 50%;
+            }
+
+            .avatar-circle {
+                width: 38px;
+                height: 38px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 600;
+                font-size: 0.85rem;
+                flex-shrink: 0;
+                background-color: var(--ulak-brand-subtle);
+                color: var(--ulak-brand-dark);
+            }
+
+            [data-bs-theme="dark"] .avatar-circle {
+                background-color: var(--ulak-brand);
+                color: #FAECE7;
+            }
+
+            .main-container {
+                margin-top: 24px;
+                margin-bottom: 40px;
+            }
+
+            .theme-toggle-btn {
+                width: 38px;
+                height: 38px;
+            }
+
+            .btn-primary {
+                --bs-btn-bg: #D85A30;
+                --bs-btn-border-color: #D85A30;
+                --bs-btn-hover-bg: #b84b26;
+                --bs-btn-hover-border-color: #ac4623;
+                --bs-btn-active-bg: #ac4623;
+                --bs-btn-active-border-color: #9f4020;
+                --bs-btn-disabled-bg: #D85A30;
+                --bs-btn-disabled-border-color: #D85A30;
+                --bs-btn-focus-shadow-rgb: 216, 90, 48;
+            }
+
+            .btn-outline-primary {
+                --bs-btn-color: #D85A30;
+                --bs-btn-border-color: #D85A30;
+                --bs-btn-hover-bg: #D85A30;
+                --bs-btn-hover-border-color: #D85A30;
+                --bs-btn-active-bg: #b84b26;
+                --bs-btn-active-border-color: #ac4623;
+                --bs-btn-focus-shadow-rgb: 216, 90, 48;
+            }
+
+            .sidebar-link {
+                font-size: 0.9rem;
+            }
+
+            .sidebar-link.active {
+                background-color: var(--bs-primary-bg-subtle) !important;
+                color: var(--bs-primary-text-emphasis) !important;
+                font-weight: 600;
+                border-radius: var(--bs-border-radius, 0.375rem);
+            }
+
+            .sidebar-link.active i {
+                color: var(--bs-primary-text-emphasis) !important;
+            }
+
+            .auth-shell {
+                display: flex;
+                min-height: 100vh;
+            }
+
+            .auth-brand-panel {
+                flex: 0 0 42%;
+                background: #FAEEDA;
+                color: #4A1B0C;
+                padding: 3rem 2.5rem;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .auth-brand-panel .brand-route {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                opacity: 0.55;
+                pointer-events: none;
+            }
+
+            .auth-brand-panel > * {
+                position: relative;
+            }
+
+            .auth-brand-panel .tagline {
+                font-size: 1.5rem;
+                font-weight: 600;
+                line-height: 1.4;
+                color: #4A1B0C;
+            }
+
+            .auth-brand-panel .subtagline {
+                color: #993C1D;
+                font-size: 0.95rem;
+            }
+
+            .auth-form-panel {
+                flex: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2rem;
+                background-color: var(--app-bg);
+            }
+
+            @@media (max-width: 767.98px) {
+                .auth-brand-panel {
+                    display: none;
+                }
+            }
+    </style>
+</head>
+<body>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <header>
+            <nav class="navbar navbar-expand-lg navbar-custom sticky-top py-2">
+                <div class="container-fluid px-4">
+                    <a class="navbar-brand fw-bold text-primary d-flex align-items-center" asp-controller="Message" asp-action="Inbox">
+                        <i class="bi bi-send-fill fs-4 me-2"></i> Ulak
+                    </a>
+
+                    <div class="d-flex align-items-center ms-auto gap-2">
+                        <button id="themeToggle" type="button" class="btn btn-outline-secondary rounded-circle theme-toggle-btn d-flex align-items-center justify-content-center" title="Karanlık/Aydınlık Mod">
+                            <i class="bi bi-moon-stars-fill"></i>
+                        </button>
+                        <div class="dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                                @if (!string.IsNullOrEmpty(currentUser?.ProfileImageUrl))
+                                {
+                                    <img src="@currentUser.ProfileImageUrl" alt="Profile" class="avatar-img me-2 border" />
+                                }
+                                else
+                                {
+                                    <div class="avatar-circle me-2">
+                                        @(currentUser?.FirstName?.FirstOrDefault() ?? 'U')
+                                    </div>
+                                }
+                                <span class="d-none d-md-inline fw-semibold text-body-emphasis">@currentUser?.FullName</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm mt-2">
+                                <li>
+                                    <a class="dropdown-item py-2" asp-controller="Profile" asp-action="Index">
+                                        <i class="bi bi-person-gear me-2"></i> Profilim
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item py-2" asp-controller="Profile" asp-action="ChangePassword">
+                                        <i class="bi bi-key me-2"></i> Şifre Değiştir
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item py-2" asp-controller="Block" asp-action="Index">
+                                        <i class="bi bi-person-x me-2"></i> Engellenen Kullanıcılar
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form asp-controller="Auth" asp-action="Logout" method="post">
+                                        <button type="submit" class="dropdown-item py-2 text-danger">
+                                            <i class="bi bi-box-arrow-right me-2"></i> Çıkış Yap
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <div class="container-fluid px-4 main-container">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            <div class="row g-4">
+                <div class="col-lg-3 col-md-4 col-xl-2">
+                    @await Component.InvokeAsync("Sidebar")
+                </div>
+                <div class="col-lg-9 col-md-8 col-xl-10">
+                    @RenderBody()
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="auth-shell">
+            <div class="auth-brand-panel">
+                <svg class="brand-route" viewBox="0 0 260 340" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M -10 260 Q 60 220 90 180 T 180 90 T 270 40" fill="none" stroke="#EF9F27" stroke-width="2" stroke-dasharray="1 10" stroke-linecap="round" />
+                    <circle cx="-10" cy="260" r="4" fill="#D85A30" />
+                    <circle cx="270" cy="40" r="4" fill="#D85A30" />
+                </svg>
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-send-fill fs-4"></i>
+                    <span class="fs-5 fw-bold">Ulak</span>
+                </div>
+                <div>
+                    <p class="tagline mb-2">Her mesaj bir yolculuk.</p>
+                    <p class="subtagline mb-0">Güvenle yazış, izini bırakma.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <span style="width:24px; height:4px; border-radius:2px; background:#D85A30;"></span>
+                    <span style="width:8px; height:4px; border-radius:2px; background:#F0997B;"></span>
+                    <span style="width:8px; height:4px; border-radius:2px; background:#F0997B;"></span>
+                </div>
+            </div>
+            <div class="auth-form-panel">
+                @RenderBody()
+            </div>
+        </div>
+    }
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            var toggleBtn = document.getElementById('themeToggle');
+            if (!toggleBtn) return;
+
+            function updateIcon(theme) {
+                var icon = toggleBtn.querySelector('i');
+                icon.className = theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+            }
+
+            updateIcon(document.documentElement.getAttribute('data-bs-theme') || 'light');
+
+            toggleBtn.addEventListener('click', function () {
+                var current = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light';
+                var next = current === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-bs-theme', next);
+                try { localStorage.setItem('ulak-theme', next); } catch (e) { }
+                updateIcon(next);
+            });
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
