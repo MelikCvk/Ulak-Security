@@ -1,5 +1,6 @@
 using IdentityMail.Web.Entities;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace IdentityMail.Web.Extensions;
 
