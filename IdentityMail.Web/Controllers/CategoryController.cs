@@ -94,6 +94,14 @@ namespace IdentityMail.Web.Controllers
                 return RedirectToAction("Index");
             }
 
+            var duplicateExists = await _context.Categories.AnyAsync(c =>
+                c.UserId == CurrentUserId && c.Id != id && c.Name == dto.Name);
+            if (duplicateExists)
+            {
+                ModelState.AddModelError(nameof(dto.Name), "Bu isimde bir kategoriniz zaten var.");
+                return View(dto);
+            }
+
             category.Name = dto.Name;
             await _context.SaveChangesAsync();
 
