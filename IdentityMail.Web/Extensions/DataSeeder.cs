@@ -7,6 +7,27 @@ namespace IdentityMail.Web.Extensions;
 
 public static class DataSeeder
 {
+    public static async Task SeedRolesAsync(IServiceProvider serviceProvider)
+    {
+        using var scope = serviceProvider.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<AppRole>>();
+
+        await context.Database.MigrateAsync();
+
+        string[] roleNames = { "Admin", "User" };
+        foreach (var roleName in roleNames)
+        {
+            if (!await roleManager.RoleExistsAsync(roleName))
+            {
+                var result = await roleManager.CreateAsync(new AppRole { Name = roleName });
+                if (!result.Succeeded)
+                    throw new InvalidOperationException(string.Join("; ", result.Errors.Select(x => x.Description)));
+            }
+        }
+    }
+
+    // Demo accounts and sample content are created only in Development.
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
@@ -60,13 +81,6 @@ public static class DataSeeder
             return category;
         }
 
-        // Documented seed admin account (credentials: admin@ulak.com / Admin123!)
-        var admin = await EnsureUserAsync("Admin", "Kullanıcı", "admin@ulak.com", "Admin123!");
-        if (!await userManager.IsInRoleAsync(admin, "Admin"))
-        {
-            await userManager.AddToRoleAsync(admin, "Admin");
-        }
-
         // Everything below is generated programmatically from data pools — no hardcoded named people/messages.
         string[] firstNames = { "Ahmet", "Ayse", "Mehmet", "Fatma", "Ali", "Zeynep", "Mustafa", "Elif", "Huseyin", "Emine", "Hasan", "Hatice", "Ibrahim", "Meryem", "Yusuf", "Busra", "Omer", "Ceren", "Kerem", "Selin" };
         string[] lastNames = { "Yilmaz", "Kaya", "Demir", "Sahin", "Celik", "Yildiz", "Yildirim", "Ozturk", "Aydin", "Ozdemir", "Arslan", "Dogan", "Kilic", "Aslan", "Cetin" };
@@ -100,8 +114,7 @@ public static class DataSeeder
             users.Add(user);
         }
 
-        // Everyone who can send/receive seeded mail, including the admin account.
-        var participants = new List<AppUser>(users) { admin };
+        var participants = new List<AppUser>(users);
 
         var participantCategories = new Dictionary<string, List<Category>>();
         for (var i = 0; i < participants.Count; i++)
@@ -162,7 +175,7 @@ public static class DataSeeder
             context.UserMessages.AddRange(generatedMessages);
             await context.SaveChangesAsync();
 
-            var reportTarget = generatedMessages.FirstOrDefault(x => x.ReceiverId == admin.Id && !x.IsDraft && !x.IsTrashByReceiver);
+            var reportTarget = generatedMessages.FirstOrDefault(x => !x.IsDraft && !x.IsTrashByReceiver);
             if (reportTarget != null)
             {
                 context.MessageReports.Add(new MessageReport
