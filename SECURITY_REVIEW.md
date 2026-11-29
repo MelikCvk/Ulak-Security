@@ -1,31 +1,48 @@
 # Ulak Security Review
 
-Scope: static review of the `Ulak-Security` working copy. The original `Ulak` repository was not modified.
+Scope: static source review and hardening of the independent `Ulak-Security` working copy. The original `Ulak` repository was not modified.
 
-## Changes applied on `security/hardening`
+## Implemented on `security/hardening`
 
-- Removed the documented `admin@ulak.com / Admin123!` account and fixed demo-user passwords from automatic seeding. Startup now creates only required roles and applies EF migrations.
+### Identity and account lifecycle
+- Removed the hard-coded administrator and demo-user accounts/passwords from automatic seeding.
 - Required confirmed email before sign-in.
-- Added secure, HttpOnly, SameSite=Lax authentication cookies.
-- Revalidate the account's active status on every authenticated cookie validation, so deactivated accounts lose access.
-- Added per-IP rate limiting to login, registration, and password-recovery POST endpoints (10 requests/minute).
-- Enforced ownership of the selected category when saving a message.
-- Prevented duplicate category names when editing.
-- Clamped message-list pagination to safe bounds.
-- Force attachment downloads as `application/octet-stream` rather than trusting the uploaded MIME type.
-- Added runtime upload/data and local-secret paths to `.gitignore`.
-- Corrected the registration success message to require email verification.
+- Added a one-time, explicit first-administrator provisioning command using environment variables; it refuses to overwrite an existing account.
+- Added a confirmation-resend flow with generic responses to reduce account enumeration.
+- Changed email confirmation so a GET link preview does not mutate account state; confirmation requires an antiforgery-protected POST.
+- Uses a configured canonical HTTPS `PublicBaseUrl` for confirmation and password-reset links, not the incoming Host header.
+- Preserves Identity security-stamp validation and checks active-account status on authenticated requests.
+- Shortened the security-stamp validation interval to one minute.
+- Prevents administrators from deactivating or demoting the last active administrator and revokes sessions after admin role/status changes.
+- Added per-IP fixed-window throttling to login, registration, password recovery, confirmation, and resend POST endpoints.
 
-## Remaining work before production
+### Files and content
+- Validates file signatures against allowed extensions.
+- Checks Office Open XML archive structure, archive entry count, uncompressed size, and traversal-style paths.
+- Rejects invalid UTF-8 text and oversized files.
+- Limits profile image dimensions and verifies image decoding with ImageSharp.
+- Stores message attachments outside the web root, assigns server-generated storage names, sanitizes display names, and forces binary downloads.
+- Constrains attachment file paths to the storage directory.
+- Added unit tests for file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, and size limits.
 
-1. **Attachment content validation:** attachment acceptance still relies mainly on extension and size. Add file-signature/content inspection, malware scanning where appropriate, and safe archive handling.
-2. **Email link host validation:** confirmation and password-reset URLs are built from the incoming request host. Configure a trusted public base URL and use it instead of trusting arbitrary Host headers.
-3. **Email configuration:** `appsettings.json` contains placeholder SMTP credentials. Configure real credentials through environment variables or a secret store and verify delivery end-to-end.
-4. **Admin provisioning:** default admin credentials are intentionally no longer seeded. Provision the first administrator through a controlled, one-time operational process.
-5. **Operational migrations:** review database migration strategy for production deployment rather than relying on application startup migrations.
-6. **Security headers and CSP:** add a tested Content-Security-Policy and other response headers after checking the application's inline scripts and styles.
-7. **Automated tests:** add authorization/IDOR, account lifecycle, upload validation, and rate-limit integration tests.
+### Application and deployment
+- Added security headers and a restrictive Content-Security-Policy compatible with the current UI.
+- Moved Bootstrap and jQuery assets to local project assets; removed external Google Fonts dependencies.
+- Keeps production database migrations out of application startup. Development migrations remain automatic.
+- Removed local database and SMTP defaults from base appsettings; production now requires external configuration.
+- SMTP credentials are not logged; development email links are logged locally without attempting SMTP.
+- Added GitHub Actions build/test/dependency checks and weekly Dependabot updates.
+- Added `DEPLOYMENT.md` with production setup, migration, and first-admin instructions.
 
-## Verification status
+## Remaining production requirements
 
-This was a source-level change set. A .NET build, database migration, SMTP delivery test, and runtime penetration test have not been executed in this environment. Do not treat this branch as production-certified until those checks pass.
+1. Configure the real SQL Server connection string, canonical HTTPS URL, and SMTP credentials in the hosting platform's secret manager.
+2. Apply the reviewed database migration as a deployment step.
+3. Provision the first administrator with the documented one-time command.
+4. Run the GitHub Actions workflow and resolve any build, test, or dependency findings.
+5. Configure malware scanning for uploaded files before enabling public production use. Signature checks reduce risk but are not a substitute for antivirus/content-disarm scanning.
+6. Complete runtime integration tests for authorization/IDOR, account lockout and email flows, reverse-proxy/TLS behavior, and backup/restore.
+
+## Verification limits
+
+The source files and repository configuration were re-fetched and checked after edits. The .NET SDK is not installed in the current execution environment, so a local `dotnet build`, `dotnet test`, SQL Server migration, SMTP delivery test, and live penetration test could not be run here. The GitHub Actions workflow is configured to run those build/test checks after push. This branch must not be described as production-certified until CI and the deployment checks pass.
