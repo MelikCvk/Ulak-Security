@@ -212,7 +212,7 @@ public class MessageController : Controller
 
         foreach (var file in filesToUpload)
         {
-            if (!FileUploadValidator.IsAllowedAttachment(file))
+            if (!await FileUploadValidator.IsAllowedAttachmentAsync(file))
             {
                 ModelState.AddModelError("", $"'{file.FileName}' desteklenmeyen bir dosya türü veya boyutu (maks. 10MB).");
                 return View(model);
