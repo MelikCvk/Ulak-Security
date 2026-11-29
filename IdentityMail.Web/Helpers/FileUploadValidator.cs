@@ -100,8 +100,9 @@ public static class FileUploadValidator
     {
         width = height = 0;
         Span<byte> header = stackalloc byte[24];
-        if (!ReadExactly(stream, header) ||
+        if (!stream.CanSeek || stream.Length < 33 || !ReadExactly(stream, header) ||
             !header[..8].SequenceEqual(PngSignature) ||
+            BinaryPrimitives.ReadUInt32BigEndian(header[8..12]) != 13 ||
             !header[12..16].SequenceEqual("IHDR"u8))
             return false;
 
@@ -119,7 +120,7 @@ public static class FileUploadValidator
     {
         width = height = 0;
         Span<byte> header = stackalloc byte[10];
-        if (!ReadExactly(stream, header) ||
+        if (!stream.CanSeek || stream.Length < 13 || !ReadExactly(stream, header) ||
             !(header[..6].SequenceEqual("GIF87a"u8) || header[..6].SequenceEqual("GIF89a"u8)))
             return false;
 
