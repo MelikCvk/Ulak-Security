@@ -172,7 +172,7 @@ public static class FileUploadValidator
             if (marker is 0xC0 or 0xC1 or 0xC2 or 0xC3 or 0xC5 or 0xC6 or 0xC7 or
                 0xC9 or 0xCA or 0xCB or 0xCD or 0xCE or 0xCF)
             {
-                if (segmentLength < 7)
+                if (segmentLength < 11)
                     return false;
 
                 var precision = stream.ReadByte();
@@ -180,7 +180,10 @@ public static class FileUploadValidator
                 var heightLow = stream.ReadByte();
                 var widthHigh = stream.ReadByte();
                 var widthLow = stream.ReadByte();
-                if (precision < 0 || heightHigh < 0 || heightLow < 0 || widthHigh < 0 || widthLow < 0)
+                var componentCount = stream.ReadByte();
+                if (precision < 0 || heightHigh < 0 || heightLow < 0 ||
+                    widthHigh < 0 || widthLow < 0 || componentCount is < 1 or > 4 ||
+                    segmentLength < 8 + 3 * componentCount)
                     return false;
 
                 height = (heightHigh << 8) | heightLow;
