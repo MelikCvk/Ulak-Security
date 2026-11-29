@@ -172,6 +172,7 @@ public class MessageController : Controller
 
     [HttpPost]
     [RequestSizeLimit(60_000_000)]
+    [EnableRateLimiting("uploads")]
     public async Task<IActionResult> Compose(SendMessageViewModel model, string actionType, List<IFormFile>? attachments)
     {
         ViewBag.Categories = await _context.Categories.Where(x => x.UserId == CurrentUserId).ToListAsync();
