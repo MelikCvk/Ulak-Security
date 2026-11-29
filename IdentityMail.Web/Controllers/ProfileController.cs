@@ -56,9 +56,18 @@ public class ProfileController : Controller
             await using var uploadStream = model.ProfileImage.OpenReadStream();
             try
             {
+                var imageInfo = await Image.IdentifyAsync(uploadStream);
+                if (imageInfo is null || imageInfo.Width > 4096 || imageInfo.Height > 4096 ||
+                    (long)imageInfo.Width * imageInfo.Height > 16_000_000)
+                {
+                    ModelState.AddModelError(nameof(model.ProfileImage), "Görsel boyutları güvenli sınırları aşıyor.");
+                    return View(model);
+                }
+
+                uploadStream.Position = 0;
                 using var decoded = await Image.LoadAsync(uploadStream);
             }
-            catch (UnknownImageFormatException)
+            catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException or IOException)
             {
                 ModelState.AddModelError(nameof(model.ProfileImage), "Yüklenen dosya geçerli bir görsel değil.");
                 return View(model);
