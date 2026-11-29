@@ -4,6 +4,7 @@ using IdentityMail.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using System.Text.Encodings.Web;
 
 namespace IdentityMail.Web.Controllers;
 
@@ -12,12 +13,14 @@ public class AuthController : Controller
     private readonly UserManager<AppUser> _userManager;
     private readonly SignInManager<AppUser> _signInManager;
     private readonly IEmailService _emailService;
+    private readonly IConfiguration _configuration;
 
-    public AuthController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, IEmailService emailService)
+    public AuthController(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, IEmailService emailService, IConfiguration configuration)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _emailService = emailService;
+        _configuration = configuration;
     }
 
     [HttpGet]
@@ -53,12 +56,10 @@ public class AuthController : Controller
         }
 
         if (result.IsLockedOut)
-        {
             ModelState.AddModelError("", "Çok fazla başarısız deneme nedeniyle hesabınız geçici olarak kilitlendi. Lütfen daha sonra tekrar deneyin.");
-            return View(model);
-        }
+        else
+            ModelState.AddModelError("", "E-posta veya şifre hatalı.");
 
-        ModelState.AddModelError("", "E-posta veya şifre hatalı.");
         return View(model);
     }
 
@@ -77,8 +78,7 @@ public class AuthController : Controller
     {
         if (!ModelState.IsValid) return View(model);
 
-        var existingUser = await _userManager.FindByEmailAsync(model.Email);
-        if (existingUser != null)
+        if (await _userManager.FindByEmailAsync(model.Email) is not null)
         {
             ModelState.AddModelError("Email", "Bu e-posta adresi ile zaten bir hesap oluşturulmuş.");
             return View(model);
@@ -94,35 +94,93 @@ public class AuthController : Controller
         };
 
         var result = await _userManager.CreateAsync(user, model.Password);
-        if (result.Succeeded)
+        if (!result.Succeeded)
         {
-            await _userManager.AddToRoleAsync(user, "User");
+            foreach (var error in result.Errors)
+                ModelState.AddModelError("", error.Description);
 
-            var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-            var callbackUrl = Url.Action("ConfirmEmail", "Auth", new { userId = user.Id, token }, protocol: HttpContext.Request.Scheme);
-
-            await _emailService.SendEmailAsync(user.Email, "Ulak - Hesap Doğrulama",
-                $"Hesabınızı doğrulamak için lütfen <a href='{callbackUrl}'>buraya tıklayınız</a>.");
-
-            TempData["Success"] = "Kayıt başarılı! Giriş yapmadan önce e-posta adresinizi doğrulamanız gerekiyor.";
-            return RedirectToAction("Login");
+            return View(model);
         }
 
-        foreach (var error in result.Errors)
-            ModelState.AddModelError("", error.Description);
+        var roleResult = await _userManager.AddToRoleAsync(user, "User");
+        if (!roleResult.Succeeded)
+        {
+            await _userManager.DeleteAsync(user);
+            ModelState.AddModelError("", "Hesap oluşturulamadı. Lütfen daha sonra tekrar deneyin.");
+            return View(model);
+        }
 
-        return View(model);
+        var emailSent = await SendConfirmationEmailAsync(user);
+        TempData["Success"] = emailSent
+            ? "Kayıt başarılı! Giriş yapmadan önce e-posta adresinizi doğrulamanız gerekiyor."
+            : "Hesabınız oluşturuldu ancak doğrulama e-postası gönderilemedi. Giriş sayfasından doğrulama e-postasını yeniden isteyin.";
+
+        return RedirectToAction("Login");
     }
 
     [HttpGet]
-    public async Task<IActionResult> ConfirmEmail(string userId, string token)
+    public IActionResult ConfirmEmail(string userId, string token)
     {
-        if (userId == null || token == null) return RedirectToAction("Login");
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null) return NotFound();
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+            return RedirectToAction("Login");
 
-        var result = await _userManager.ConfirmEmailAsync(user, token);
-        return View(result.Succeeded);
+        return View(new ConfirmEmailViewModel { UserId = userId, Token = token });
+    }
+
+    [HttpPost]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> ConfirmEmail(ConfirmEmailViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var user = await _userManager.FindByIdAsync(model.UserId);
+        if (user is null)
+            return NotFound();
+
+        var result = await _userManager.ConfirmEmailAsync(user, model.Token);
+        return View("ConfirmEmailResult", result.Succeeded);
+    }
+
+    [HttpPost]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> ResendConfirmation(ForgotPasswordViewModel model)
+    {
+        if (ModelState.IsValid)
+        {
+            var user = await _userManager.FindByEmailAsync(model.Email);
+            if (user is not null && user.IsActive && !user.EmailConfirmed)
+                await SendConfirmationEmailAsync(user);
+        }
+
+        TempData["Success"] = "Bu adres doğrulanmamış bir hesaba aitse doğrulama bağlantısı gönderildi.";
+        return RedirectToAction("Login");
+    }
+
+    private async Task<bool> SendConfirmationEmailAsync(AppUser user)
+    {
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var confirmationUrl = BuildPublicUrl("ConfirmEmail", new { userId = user.Id, token });
+        var safeUrl = HtmlEncoder.Default.Encode(confirmationUrl);
+
+        return await _emailService.SendEmailAsync(
+            user.Email!,
+            "Ulak - Hesap Doğrulama",
+            $"Hesabınızı doğrulamak için lütfen <a href='{safeUrl}'>buraya tıklayınız</a>.");
+    }
+
+    private string BuildPublicUrl(string action, object values)
+    {
+        var configuredBaseUrl = _configuration["PublicBaseUrl"];
+        if (!Uri.TryCreate(configuredBaseUrl, UriKind.Absolute, out var baseUri) ||
+            baseUri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("PublicBaseUrl must be configured as an absolute HTTPS URL.");
+
+        var relativeUrl = Url.Action(action, "Auth", values);
+        if (string.IsNullOrWhiteSpace(relativeUrl))
+            throw new InvalidOperationException("Could not generate the authentication URL.");
+
+        return new Uri(baseUri, relativeUrl).ToString();
     }
 
     [HttpGet]
@@ -135,13 +193,14 @@ public class AuthController : Controller
         if (!ModelState.IsValid) return View(model);
 
         var user = await _userManager.FindByEmailAsync(model.Email);
-        if (user != null)
+        if (user != null && user.IsActive)
         {
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-            var resetUrl = Url.Action("ResetPassword", "Auth", new { token, email = user.Email }, protocol: HttpContext.Request.Scheme);
+            var resetUrl = BuildPublicUrl("ResetPassword", new { token, email = user.Email });
+            var safeResetUrl = HtmlEncoder.Default.Encode(resetUrl);
 
             await _emailService.SendEmailAsync(user.Email!, "Ulak - Şifre Sıfırlama Talebi",
-                $"Şifrenizi sıfırlamak için lütfen <a href='{resetUrl}'>buraya tıklayın</a>.");
+                $"Şifrenizi sıfırlamak için lütfen <a href='{safeResetUrl}'>buraya tıklayın</a>.");
         }
 
         ViewBag.Message = "Bu e-posta adresine kayıtlı bir hesap varsa, şifre sıfırlama bağlantısı gönderildi.";
@@ -149,7 +208,8 @@ public class AuthController : Controller
     }
 
     [HttpGet]
-    public IActionResult ResetPassword(string token, string email) => View(new ResetPasswordViewModel { Token = token, Email = email });
+    public IActionResult ResetPassword(string token, string email) =>
+        View(new ResetPasswordViewModel { Token = token, Email = email });
 
     [HttpPost]
     [EnableRateLimiting("auth")]
