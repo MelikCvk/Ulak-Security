@@ -45,6 +45,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString);
 });
 
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(1);
+});
+
 builder.Services.AddIdentity<AppUser, AppRole>(options =>
 {
     options.User.RequireUniqueEmail = true;
@@ -73,11 +78,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.ExpireTimeSpan = TimeSpan.FromDays(7);
     options.SlidingExpiration = true;
-    var existingPrincipalValidator = options.Events.OnValidatePrincipal;
     options.Events.OnValidatePrincipal = async context =>
     {
-        if (existingPrincipalValidator is not null)
-            await existingPrincipalValidator(context);
+        await SecurityStampValidator.ValidatePrincipalAsync(context);
 
         if (context.Principal?.Identity?.IsAuthenticated != true)
             return;
