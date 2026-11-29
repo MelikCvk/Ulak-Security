@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 
@@ -5,8 +6,12 @@ namespace IdentityMail.Web.Helpers;
 
 public static class FileUploadValidator
 {
-    public static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+    public static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".gif" };
     public const long MaxImageSizeBytes = 5 * 1024 * 1024;
+    public const int MaxImageWidth = 4096;
+    public const int MaxImageHeight = 4096;
+    public const long MaxImagePixels = 16_000_000;
+
     public static readonly string[] AllowedAttachmentExtensions =
         { ".jpg", ".jpeg", ".png", ".gif", ".webp", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".txt", ".zip" };
     public const long MaxAttachmentSizeBytes = 10 * 1024 * 1024;
@@ -27,7 +32,12 @@ public static class FileUploadValidator
         try
         {
             using var stream = file.OpenReadStream();
-            return HasValidImageSignature(stream, extension);
+            if (!TryGetImageDimensions(stream, extension, out var width, out var height))
+                return false;
+
+            return width > 0 && height > 0 &&
+                   width <= MaxImageWidth && height <= MaxImageHeight &&
+                   (long)width * height <= MaxImagePixels;
         }
         catch (IOException)
         {
@@ -49,7 +59,8 @@ public static class FileUploadValidator
             using var stream = file.OpenReadStream();
             return extension switch
             {
-                ".jpg" or ".jpeg" or ".png" or ".gif" or ".webp" => HasValidImageSignature(stream, extension),
+                ".jpg" or ".jpeg" or ".png" or ".gif" => HasValidImageSignature(stream, extension),
+                ".webp" => HasWebpSignature(stream),
                 ".pdf" => StartsWith(stream, "%PDF-"u8),
                 ".doc" or ".xls" => StartsWith(stream, OleSignature),
                 ".docx" => IsValidOfficeArchive(stream, "word/document.xml"),
@@ -65,16 +76,135 @@ public static class FileUploadValidator
         }
     }
 
-    private static bool HasValidImageSignature(Stream stream, string extension)
+    private static bool HasValidImageSignature(Stream stream, string extension) =>
+        TryGetImageDimensions(stream, extension, out _, out _);
+
+    private static bool TryGetImageDimensions(Stream stream, string extension, out int width, out int height)
     {
+        width = 0;
+        height = 0;
+        if (!stream.CanSeek)
+            return false;
+
+        stream.Position = 0;
         return extension switch
         {
-            ".jpg" or ".jpeg" => StartsWith(stream, new byte[] { 0xFF, 0xD8, 0xFF }),
-            ".png" => StartsWith(stream, PngSignature),
-            ".gif" => StartsWith(stream, "GIF87a"u8) || StartsWith(stream, "GIF89a"u8),
-            ".webp" => HasWebpSignature(stream),
+            ".png" => TryReadPngDimensions(stream, out width, out height),
+            ".gif" => TryReadGifDimensions(stream, out width, out height),
+            ".jpg" or ".jpeg" => TryReadJpegDimensions(stream, out width, out height),
             _ => false
         };
+    }
+
+    private static bool TryReadPngDimensions(Stream stream, out int width, out int height)
+    {
+        width = height = 0;
+        Span<byte> header = stackalloc byte[24];
+        if (!ReadExactly(stream, header) ||
+            !header[..8].SequenceEqual(PngSignature) ||
+            !header[12..16].SequenceEqual("IHDR"u8))
+            return false;
+
+        var parsedWidth = BinaryPrimitives.ReadUInt32BigEndian(header[16..20]);
+        var parsedHeight = BinaryPrimitives.ReadUInt32BigEndian(header[20..24]);
+        if (parsedWidth > int.MaxValue || parsedHeight > int.MaxValue)
+            return false;
+
+        width = (int)parsedWidth;
+        height = (int)parsedHeight;
+        return width > 0 && height > 0;
+    }
+
+    private static bool TryReadGifDimensions(Stream stream, out int width, out int height)
+    {
+        width = height = 0;
+        Span<byte> header = stackalloc byte[10];
+        if (!ReadExactly(stream, header) ||
+            !(header[..6].SequenceEqual("GIF87a"u8) || header[..6].SequenceEqual("GIF89a"u8)))
+            return false;
+
+        width = BinaryPrimitives.ReadUInt16LittleEndian(header[6..8]);
+        height = BinaryPrimitives.ReadUInt16LittleEndian(header[8..10]);
+        return width > 0 && height > 0;
+    }
+
+    private static bool TryReadJpegDimensions(Stream stream, out int width, out int height)
+    {
+        width = height = 0;
+        Span<byte> signature = stackalloc byte[3];
+        if (!ReadExactly(stream, signature) || signature[0] != 0xFF || signature[1] != 0xD8 || signature[2] != 0xFF)
+            return false;
+
+        stream.Position = 2;
+        for (var markerCount = 0; markerCount < 1024; markerCount++)
+        {
+            int prefix;
+            do
+            {
+                prefix = stream.ReadByte();
+                if (prefix < 0) return false;
+            } while (prefix != 0xFF);
+
+            int marker;
+            do
+            {
+                marker = stream.ReadByte();
+                if (marker < 0) return false;
+            } while (marker == 0xFF);
+
+            if (marker == 0x00)
+                continue;
+            if (marker is 0xD9 or 0xDA)
+                return false;
+            if (marker is 0xD8 or 0x01 or >= 0xD0 and <= 0xD7)
+                continue;
+
+            var high = stream.ReadByte();
+            var low = stream.ReadByte();
+            if (high < 0 || low < 0)
+                return false;
+
+            var segmentLength = (high << 8) | low;
+            if (segmentLength < 2)
+                return false;
+
+            if (marker is 0xC0 or 0xC1 or 0xC2 or 0xC3 or 0xC5 or 0xC6 or 0xC7 or
+                0xC9 or 0xCA or 0xCB or 0xCD or 0xCE or 0xCF)
+            {
+                if (segmentLength < 7)
+                    return false;
+
+                var precision = stream.ReadByte();
+                var heightHigh = stream.ReadByte();
+                var heightLow = stream.ReadByte();
+                var widthHigh = stream.ReadByte();
+                var widthLow = stream.ReadByte();
+                if (precision < 0 || heightHigh < 0 || heightLow < 0 || widthHigh < 0 || widthLow < 0)
+                    return false;
+
+                height = (heightHigh << 8) | heightLow;
+                width = (widthHigh << 8) | widthLow;
+                return width > 0 && height > 0;
+            }
+
+            if (!SkipBytes(stream, segmentLength - 2))
+                return false;
+        }
+
+        return false;
+    }
+
+    private static bool SkipBytes(Stream stream, int count)
+    {
+        Span<byte> buffer = stackalloc byte[256];
+        while (count > 0)
+        {
+            var read = stream.Read(buffer[..Math.Min(buffer.Length, count)]);
+            if (read <= 0) return false;
+            count -= read;
+        }
+
+        return true;
     }
 
     private static bool HasWebpSignature(Stream stream)
