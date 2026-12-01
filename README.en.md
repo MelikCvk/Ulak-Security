@@ -54,7 +54,7 @@
 
    dotnet build
 
-5. Run `dotnet run --launch-profile https` from `IdentityMail.Web`. Development migrations are applied automatically; production migrations must be applied as a deployment step.
+6. Run `dotnet run --launch-profile https` from `IdentityMail.Web`. Development migrations are applied automatically; production migrations must be applied as a deployment step.
 
 Production setup, migrations, and first-administrator provisioning are documented in [DEPLOYMENT.md](DEPLOYMENT.md). The application does not seed a default administrator or demo accounts.
 
