@@ -31,6 +31,7 @@ public class HtmlContentUtilsTests
         Assert.DoesNotContain("onerror", sanitized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("onclick", sanitized, StringComparison.OrdinalIgnoreCase);
     }
+
     [Fact]
     public void StripTags_RemovesMarkupButKeepsText()
     {
@@ -41,5 +42,4 @@ public class HtmlContentUtilsTests
         Assert.Contains("Hello", result);
         Assert.Contains("Ulak", result);
     }
-
 }
