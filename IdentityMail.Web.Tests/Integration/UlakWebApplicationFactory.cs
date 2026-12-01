@@ -43,12 +43,12 @@ public sealed class UlakWebApplicationFactory : WebApplicationFactory<Program>
 
             services.AddAuthentication(options =>
             {
-                options.DefaultScheme = TestAuthHandler.Scheme;
-                options.DefaultAuthenticateScheme = TestAuthHandler.Scheme;
-                options.DefaultChallengeScheme = TestAuthHandler.Scheme;
-                options.DefaultForbidScheme = TestAuthHandler.Scheme;
+                options.DefaultScheme = TestAuthHandler.SchemeName;
+                options.DefaultAuthenticateScheme = TestAuthHandler.SchemeName;
+                options.DefaultChallengeScheme = TestAuthHandler.SchemeName;
+                options.DefaultForbidScheme = TestAuthHandler.SchemeName;
             }).AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
-                TestAuthHandler.Scheme,
+                TestAuthHandler.SchemeName,
                 _ => { });
         });
     }
