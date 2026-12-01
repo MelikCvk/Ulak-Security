@@ -4,6 +4,9 @@
 
 [Turkish documentation](README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT License](LICENSE.txt)
 
+[![.NET security checks](https://github.com/MelikCvk/Ulak-Security/actions/workflows/dotnet-security.yml/badge.svg)](https://github.com/MelikCvk/Ulak-Security/actions/workflows/dotnet-security.yml)
+[![CodeQL](https://github.com/MelikCvk/Ulak-Security/actions/workflows/codeql.yml/badge.svg)](https://github.com/MelikCvk/Ulak-Security/actions/workflows/codeql.yml)
+
 ## Features
 
 - User registration, sign-in, email-based password recovery, and account lockout.
@@ -49,6 +52,16 @@
 5. Run `dotnet run --launch-profile https` from `IdentityMail.Web`. Development migrations are applied automatically; production migrations must be applied as a deployment step.
 
 Production setup, migrations, and first-administrator provisioning are documented in [DEPLOYMENT.md](DEPLOYMENT.md). The application does not seed a default administrator or demo accounts.
+
+## Testing
+
+Run the full unit and integration test suite from the solution directory:
+
+```bash
+dotnet test MyAcademy_IdentityMailProject.slnx --configuration Release
+```
+
+The tests cover upload validation, HTML/XSS sanitization, message ownership, attachment access, draft privacy, and admin-role enforcement. GitHub Actions builds and tests both projects, scans both projects for vulnerable NuGet packages, and runs CodeQL analysis for C# on pull requests and weekly.
 
 ## Project status
 
