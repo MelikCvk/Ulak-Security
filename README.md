@@ -6,7 +6,6 @@
 
 ### ASP.NET Core MVC ile geliştirilmiş, güvenli ve tam donanımlı **kurum içi mesajlaşma (mail)** web uygulaması
 
-[![MyAcademy](https://img.shields.io/badge/MyAcademy-2.%20Proje-D85A30?style=for-the-badge)]()
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet)](https://dotnet.microsoft.com/)
 [![C#](https://img.shields.io/badge/C%23-239120?style=for-the-badge&logo=csharp&logoColor=white)](https://learn.microsoft.com/en-us/dotnet/csharp/)
 [![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core%20MVC-5C2D91?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/apps/aspnet)
@@ -14,6 +13,8 @@
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE.txt)
+[![.NET security checks](https://github.com/MelikCvk/Ulak-Security/actions/workflows/dotnet-security.yml/badge.svg)](https://github.com/MelikCvk/Ulak-Security/actions/workflows/dotnet-security.yml)
+[![CodeQL](https://github.com/MelikCvk/Ulak-Security/actions/workflows/codeql.yml/badge.svg)](https://github.com/MelikCvk/Ulak-Security/actions/workflows/codeql.yml)
 
 [Özellikler](#-özellikler) • [Ekran Görüntüleri](#-proje-ekran-görüntüleri) • [Teknoloji Yığını](#️-teknoloji-yığını) • [Mimari](#-mimari--proje-yapısı) • [Kurulum](#-kurulum) • [Veritabanı Şeması](#️-veritabanı-şeması)
 
@@ -212,9 +213,19 @@ Parolayı komut satırına veya kaynak koda yazmayın. İşlem tamamlandıktan s
 
 Üretim SMTP, SQL Server, HTTPS alan adı, izin verilen host listesi ve migration adımları için [DEPLOYMENT.md](DEPLOYMENT.md) dosyasını izleyin. Üretimde uygulama başlangıcında otomatik migration çalıştırılmaz.
 
+## 🧪 Testler
+
+Çözümdeki birim ve entegrasyon testlerini çalıştırmak için:
+
+```bash
+dotnet test MyAcademy_IdentityMailProject.slnx --configuration Release
+```
+
+Testler dosya yükleme doğrulamasını, HTML/XSS temizliğini, mesaj sahipliğini, ek dosya erişimini, taslak gizliliğini ve yönetici rolü kontrollerini kapsar. GitHub Actions derleme, test ve NuGet güvenlik taramalarını hem web hem test projesinde çalıştırır. CodeQL, C# kodunu PR'larda ve haftalık zamanlamayla analiz eder.
+
 ## 🔒 Güvenlik Notu
 
-Bu proje bir **eğitim projesi** olarak geliştirilmiştir; yine de aşağıdaki güvenlik önlemleri baştan itibaren uygulanmıştır:
+Ulak bağımsız olarak geliştirilen bir açık kaynak projedir. Aşağıdaki güvenlik önlemleri uygulanmıştır:
 
 - Tüm formlarda **CSRF koruması** aktiftir (global antiforgery filtresi)
 - Mesaj gövdesi kaydedilmeden önce **HTML sanitize edilir** (XSS koruması)
@@ -235,7 +246,7 @@ Bu proje **MIT Lisansı** ile lisanslanmıştır. Detaylar için [LICENSE.txt](L
 
 <div align="center">
 
-Geliştirilme amacı: **MyAcademy eğitim programı — 2. Proje**
+Bağımsız olarak geliştirilen açık kaynak proje
 
 ⭐ Projeyi beğendiyseniz bir yıldız bırakmayı unutmayın!
 
