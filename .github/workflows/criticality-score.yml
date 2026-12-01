@@ -26,7 +26,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          go run github.com/ossf/criticality_score/v2/cmd/criticality_score@latest \
+          go run github.com/ossf/criticality_score/v2/cmd/criticality_score@v2.0.4 \
             -depsdev-disable \
             -format json \
             "https://github.com/${GITHUB_REPOSITORY}"
