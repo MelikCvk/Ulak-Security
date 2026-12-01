@@ -1,0 +1,35 @@
+name: .NET 10 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dotnet-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore test project
+        run: dotnet restore IdentityMail.Tests/IdentityMail.Tests.csproj
+
+      - name: Build web application
+        run: dotnet build IdentityMail.Web/IdentityMail.Web.csproj --configuration Release --no-restore
+
+      - name: Run security regression tests
+        run: dotnet test IdentityMail.Tests/IdentityMail.Tests.csproj --configuration Release --no-restore
