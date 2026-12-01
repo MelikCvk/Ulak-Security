@@ -63,7 +63,7 @@ The HTTPS launch profile uses `https://localhost:7116`. Development settings hol
 
 ## CI and tests
 
-GitHub Actions restores, builds, runs upload-validation tests, and checks for vulnerable NuGet dependencies on pushes and pull requests. Dependency update PRs are scheduled weekly through Dependabot.
+GitHub Actions restores and builds the solution, runs unit and integration tests, checks vulnerable NuGet dependencies in both the web and test projects, and runs CodeQL analysis for C#. CodeQL runs on pull requests and weekly. Dependency update PRs are scheduled weekly through Dependabot.
 
 ## Operational safeguards
 
