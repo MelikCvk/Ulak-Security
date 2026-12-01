@@ -2,6 +2,18 @@
 
 The application targets .NET 10 and SQL Server. Production configuration is intentionally supplied outside source control.
 
+## Local development configuration
+
+Copy `IdentityMail.Web/appsettings.Development.example.json` to `IdentityMail.Web/appsettings.Development.json`. The copied file is ignored by Git. Keep local connection strings and credentials in .NET User Secrets rather than tracked JSON files.
+
+The web project has a `UserSecretsId` configured. From the web project directory, set the local SQL Server connection string with:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost\\SQLEXPRESS;Database=IdentityMailDb;Integrated Security=True;TrustServerCertificate=True;" --project IdentityMail.Web.csproj
+```
+
+The design-time DbContext factory also loads User Secrets when `ASPNETCORE_ENVIRONMENT=Development`, so Entity Framework commands can use the same local connection string.
+
 ## Required production configuration
 
 Set these environment variables in the hosting platform's secret/configuration manager:
