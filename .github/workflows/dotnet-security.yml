@@ -23,17 +23,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore
-        run: dotnet restore MyAcademy_IdentityMailProject.slnx --use-lock-file
-
-      - name: Upload generated NuGet lock files
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: nuget-lock-files
-          path: |
-            IdentityMail.Web/packages.lock.json
-            IdentityMail.Web.Tests/packages.lock.json
-          if-no-files-found: error
-          retention-days: 1
+        run: dotnet restore MyAcademy_IdentityMailProject.slnx --locked-mode
 
       - name: Build
         run: dotnet build MyAcademy_IdentityMailProject.slnx --configuration Release --no-restore
