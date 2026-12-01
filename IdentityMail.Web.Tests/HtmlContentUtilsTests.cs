@@ -35,11 +35,12 @@ public class HtmlContentUtilsTests
     [Fact]
     public void StripTags_RemovesMarkupButKeepsText()
     {
-        var result = HtmlContentUtils.StripTags("<p>Hello <strong>Ulak</strong></p>");
+        var result = HtmlContentUtils.StripTags("<p>Hello <strong>Ulak</strong></p><script>alert('xss')</script>");
 
         Assert.DoesNotContain("<p>", result, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<strong>", result, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Hello", result);
         Assert.Contains("Ulak", result);
+        Assert.DoesNotContain("alert", result, StringComparison.OrdinalIgnoreCase);
     }
 }
