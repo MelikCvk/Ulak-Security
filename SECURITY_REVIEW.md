@@ -2,7 +2,7 @@
 
 Scope: static source review and hardening of the independent `Ulak-Security` working copy. The original `Ulak` repository was not modified.
 
-## Implemented on `security/hardening`
+## Implemented security controls
 
 ### Identity and account lifecycle
 - Removed the hard-coded administrator and demo-user accounts/passwords from automatic seeding.
@@ -33,7 +33,9 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Keeps production database migrations out of application startup. Development migrations remain automatic.
 - Removed local database and SMTP defaults from base appsettings; production now requires external configuration. Updated the vulnerable Pkcs dependency and removed the ImageSharp package after CI identified both its decoder advisories and its new license gate.
 - SMTP credentials are not logged; development email links are logged locally without attempting SMTP.
-- Added GitHub Actions build/test checks, NuGet vulnerability scans for both web and test projects, scheduled and PR-triggered CodeQL C# analysis, and weekly Dependabot updates.
+- Added GitHub Actions build/test checks, NuGet vulnerability scans for both web and test projects, scheduled and PR-triggered CodeQL C# analysis, weekly Dependabot updates, and OpenSSF Scorecard reporting.
+- Committed NuGet lock files for both projects and enforced `dotnet restore --locked-mode` in CI and CodeQL.
+- OpenSSF Scorecard measured 6.1/10 on 2026-12-01. Dependency pinning, token permissions, CI tests, vulnerability checks, and license checks each scored 10/10. Branch protection and independent code review remain unconfigured; the repository is also too new to score as maintained.
 - Removed the tracked local development settings file, added a safe example template, ignored the real local settings file, and configured .NET User Secrets for development-time database configuration.
 - Removed 16 public screenshots that displayed account names, email addresses, or profile imagery; updated both READMEs to remove stale seeded credentials and setup instructions.
 - Added `DEPLOYMENT.md` with production setup, migration, and first-admin instructions.
@@ -43,10 +45,10 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 1. Configure the real SQL Server connection string, canonical HTTPS URL, and SMTP credentials in the hosting platform's secret manager.
 2. Apply the reviewed database migration as a deployment step.
 3. Provision the first administrator with the documented one-time command.
-4. Run the GitHub Actions workflow and resolve any build, test, or dependency findings.
+4. Keep GitHub Actions, CodeQL, Scorecard, and both dependency scans green; triage any new findings.
 5. Configure malware scanning for uploaded files before enabling public production use. Signature checks reduce risk but are not a substitute for antivirus/content-disarm scanning.
 6. Complete runtime integration tests for account lockout and email flows, reverse-proxy/TLS behavior, and backup/restore; extend authorization coverage as new endpoints are added.
 
 ## Verification limits
 
-The latest completed GitHub Actions run for this hardening PR reported a successful Release build with zero warnings and zero errors, all 20 tests passing, and both application and test-project NuGet vulnerability scans reporting no vulnerable packages. CodeQL C# analysis completed and uploaded its results for repository security review. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit/integration-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
+The latest main-branch GitHub Actions run on 2026-12-01 reported a successful Release build with zero warnings and zero errors, all 20 tests passing, and both application and test-project NuGet vulnerability scans reporting no vulnerable packages. CodeQL C# analysis and OpenSSF Scorecard completed successfully; Scorecard measured 6.1/10. This Scorecard security posture metric is distinct from the OpenSSF Criticality Score. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. The main branch is build- and unit/integration-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
