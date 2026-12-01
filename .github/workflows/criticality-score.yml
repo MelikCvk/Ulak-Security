@@ -1,0 +1,32 @@
+name: OpenSSF Criticality Score
+
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  criticality:
+    name: Calculate repository criticality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: stable
+
+      - name: Calculate OpenSSF criticality score
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          go run github.com/ossf/criticality_score/v2/cmd/criticality_score@latest \
+            -depsdev-disable \
+            -format json \
+            "https://github.com/${GITHUB_REPOSITORY}"
