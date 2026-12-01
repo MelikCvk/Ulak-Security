@@ -33,7 +33,7 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Keeps production database migrations out of application startup. Development migrations remain automatic.
 - Removed local database and SMTP defaults from base appsettings; production now requires external configuration. Updated the vulnerable Pkcs dependency and removed the ImageSharp package after CI identified both its decoder advisories and its new license gate.
 - SMTP credentials are not logged; development email links are logged locally without attempting SMTP.
-- Added GitHub Actions build/test/dependency checks and weekly Dependabot updates.
+- Added GitHub Actions build/test checks, NuGet vulnerability scans for both web and test projects, scheduled and PR-triggered CodeQL C# analysis, and weekly Dependabot updates.
 - Removed 16 public screenshots that displayed account names, email addresses, or profile imagery; updated both READMEs to remove stale seeded credentials and setup instructions.
 - Added `DEPLOYMENT.md` with production setup, migration, and first-admin instructions.
 
@@ -48,4 +48,4 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 
 ## Verification limits
 
-The latest completed GitHub Actions run for this hardening PR reported a successful Release build with zero warnings and zero errors, all 20 tests passing, and `dotnet list package --vulnerable --include-transitive` reporting no vulnerable packages. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
+The latest completed GitHub Actions run for this hardening PR reported a successful Release build with zero warnings and zero errors, all 20 tests passing, and both application and test-project NuGet vulnerability scans reporting no vulnerable packages. CodeQL C# analysis completed and uploaded its results for repository security review. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit/integration-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
