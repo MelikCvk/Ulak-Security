@@ -35,7 +35,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore solution
-        run: dotnet restore MyAcademy_IdentityMailProject.slnx
+        run: dotnet restore MyAcademy_IdentityMailProject.slnx --locked-mode
 
       - name: Build solution for CodeQL
         run: dotnet build MyAcademy_IdentityMailProject.slnx --configuration Release --no-restore
