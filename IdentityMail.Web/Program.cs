@@ -224,3 +224,5 @@ static async Task ProvisionFirstAdminAsync(IServiceProvider services)
 
     Console.WriteLine($"Administrator account created for {email}. Remove ULAK_ADMIN_PASSWORD from the environment now.");
 }
+
+public partial class Program { }
