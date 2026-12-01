@@ -1,4 +1,5 @@
 using IdentityMail.Web.Helpers;
+using System.IO.Compression;
 using Microsoft.AspNetCore.Http;
 using Xunit;
 
@@ -51,4 +52,36 @@ public class FileUploadValidatorTests
 
         Assert.False(FileUploadValidator.IsAllowedAttachment(file));
     }
+    [Fact]
+    public void IsAllowedAttachment_AcceptsSafeZipArchive()
+    {
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var writer = new StreamWriter(archive.CreateEntry("readme.txt").Open());
+            writer.Write("safe content");
+        }
+
+        stream.Position = 0;
+        var file = new FormFile(stream, 0, stream.Length, "file", "archive.zip");
+
+        Assert.True(FileUploadValidator.IsAllowedAttachment(file));
+    }
+
+    [Fact]
+    public void IsAllowedAttachment_RejectsZipSlipPaths()
+    {
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var writer = new StreamWriter(archive.CreateEntry("../outside.txt").Open());
+            writer.Write("unsafe path");
+        }
+
+        stream.Position = 0;
+        var file = new FormFile(stream, 0, stream.Length, "file", "archive.zip");
+
+        Assert.False(FileUploadValidator.IsAllowedAttachment(file));
+    }
+
 }
