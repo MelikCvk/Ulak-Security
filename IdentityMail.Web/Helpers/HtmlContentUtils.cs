@@ -1,4 +1,5 @@
 using Ganss.Xss;
+using System.Text.RegularExpressions;
 
 namespace IdentityMail.Web.Helpers;
 
@@ -30,9 +31,9 @@ public static class HtmlContentUtils
     {
         if (string.IsNullOrEmpty(html)) return string.Empty;
 
-        var sanitizer = new HtmlSanitizer();
-        sanitizer.AllowedTags.Clear();
-        sanitizer.AllowedAttributes.Clear();
-        return sanitizer.Sanitize(html);
+        // Sanitize first so dangerous elements and attributes are removed, then
+        // strip the remaining safe markup while preserving its text content.
+        var sanitized = SanitizeMessageBody(html);
+        return Regex.Replace(sanitized, "<[^>]*>", string.Empty);
     }
 }
