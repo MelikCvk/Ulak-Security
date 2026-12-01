@@ -12,7 +12,8 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-if (!builder.Environment.IsDevelopment())
+// Integration tests use an isolated in-memory database and do not need production secrets.
+if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
 {
     var publicBaseUrl = builder.Configuration["PublicBaseUrl"];
     if (!Uri.TryCreate(publicBaseUrl, UriKind.Absolute, out var publicUri) || publicUri.Scheme != Uri.UriSchemeHttps)
@@ -224,3 +225,5 @@ static async Task ProvisionFirstAdminAsync(IServiceProvider services)
 
     Console.WriteLine($"Administrator account created for {email}. Remove ULAK_ADMIN_PASSWORD from the environment now.");
 }
+
+public partial class Program { }

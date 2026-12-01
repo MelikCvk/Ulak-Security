@@ -25,7 +25,7 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Stores message attachments outside the web root, assigns server-generated storage names, sanitizes display names, and forces binary downloads.
 - Sanitizes stored message HTML both when saving and immediately before rendering in message detail and compose views, protecting legacy and reply content from stored XSS.
 - Constrains attachment file paths to the storage directory.
-- Added 15 automated tests covering file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, size limits, image header/dimension validation, HTML/XSS sanitization, and plain-text extraction.
+- Added 20 automated tests covering file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, size limits, image header/dimension validation, HTML/XSS sanitization, plain-text extraction, message ownership, attachment access, draft privacy, and admin-role enforcement.
 
 ### Application and deployment
 - Added security headers, an explicit production host allowlist, and a restrictive Content-Security-Policy compatible with the current UI.
@@ -44,8 +44,8 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 3. Provision the first administrator with the documented one-time command.
 4. Run the GitHub Actions workflow and resolve any build, test, or dependency findings.
 5. Configure malware scanning for uploaded files before enabling public production use. Signature checks reduce risk but are not a substitute for antivirus/content-disarm scanning.
-6. Complete runtime integration tests for authorization/IDOR, account lockout and email flows, reverse-proxy/TLS behavior, and backup/restore.
+6. Complete runtime integration tests for account lockout and email flows, reverse-proxy/TLS behavior, and backup/restore; extend authorization coverage as new endpoints are added.
 
 ## Verification limits
 
-The latest completed GitHub Actions run for this hardening PR reported a successful Release build with zero warnings and zero errors, all 15 tests passing, and `dotnet list package --vulnerable --include-transitive` reporting no vulnerable packages. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
+The latest completed GitHub Actions run for this hardening PR reported a successful Release build with zero warnings and zero errors, all 20 tests passing, and `dotnet list package --vulnerable --include-transitive` reporting no vulnerable packages. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
