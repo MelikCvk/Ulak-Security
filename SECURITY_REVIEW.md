@@ -23,8 +23,9 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Rejects invalid UTF-8 text and oversized files.
 - Validates JPEG/PNG/GIF signatures and dimensions from bounded headers without invoking a third-party image decoder.
 - Stores message attachments outside the web root, assigns server-generated storage names, sanitizes display names, and forces binary downloads.
+- Sanitizes stored message HTML both when saving and immediately before rendering in message detail and compose views, protecting legacy and reply content from stored XSS.
 - Constrains attachment file paths to the storage directory.
-- Added 14 automated tests covering file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, size limits, image header/dimension validation, and HTML/XSS sanitization.
+- Added 15 automated tests covering file-signature mismatch, PDF validation, unsupported extensions, ZIP path traversal, size limits, image header/dimension validation, HTML/XSS sanitization, and plain-text extraction.
 
 ### Application and deployment
 - Added security headers, an explicit production host allowlist, and a restrictive Content-Security-Policy compatible with the current UI.
@@ -47,4 +48,4 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 
 ## Verification limits
 
-The latest completed GitHub Actions run reported a successful Release build with zero warnings and zero errors, all 14 tests passing, and `dotnet list package --vulnerable --include-transitive` reporting no vulnerable packages. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
+The latest completed GitHub Actions run for this hardening PR reported a successful Release build with zero warnings and zero errors, all 15 tests passing, and `dotnet list package --vulnerable --include-transitive` reporting no vulnerable packages. A local .NET SDK is not installed in this execution environment. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. This branch is build- and unit-test-verified, but must not be described as production-certified until those environment-dependent checks pass.

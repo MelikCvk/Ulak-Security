@@ -300,9 +300,11 @@ public static class FileUploadValidator
             if (IsUnsafeArchivePath(entry.FullName))
                 return false;
 
-            totalUncompressedSize += entry.Length;
-            if (totalUncompressedSize > 100L * 1024 * 1024)
+            const long maxUncompressedSize = 100L * 1024 * 1024;
+            if (entry.Length > maxUncompressedSize - totalUncompressedSize)
                 return false;
+
+            totalUncompressedSize += entry.Length;
         }
 
         return requiredEntry is null || archive.GetEntry(requiredEntry) is not null;

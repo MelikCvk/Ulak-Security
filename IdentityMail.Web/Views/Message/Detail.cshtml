@@ -84,7 +84,7 @@
     </div>
 
     <div class="message-body pb-3" style="min-height: 200px; font-size: 1.05rem; line-height: 1.7;">
-        @Html.Raw(Model.Body)
+        @Html.Raw(IdentityMail.Web.Helpers.HtmlContentUtils.SanitizeMessageBody(Model.Body))
     </div>
 
     @if (Model.Attachments.Any())
