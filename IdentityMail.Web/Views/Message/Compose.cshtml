@@ -39,7 +39,7 @@
 
         <div class="mb-3">
             <label class="form-label small fw-bold">Mesaj İçeriği</label>
-            <div id="editor" style="min-height: 220px; background: var(--bs-body-bg); color: var(--bs-body-color);">@Html.Raw(Model.Body)</div>
+            <div id="editor" style="min-height: 220px; background: var(--bs-body-bg); color: var(--bs-body-color);">@Html.Raw(IdentityMail.Web.Helpers.HtmlContentUtils.SanitizeMessageBody(Model.Body))</div>
             <textarea asp-for="Body" class="d-none"></textarea>
             <span asp-validation-for="Body" class="text-danger small"></span>
         </div>
