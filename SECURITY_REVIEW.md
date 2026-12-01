@@ -34,6 +34,7 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Removed local database and SMTP defaults from base appsettings; production now requires external configuration. Updated the vulnerable Pkcs dependency and removed the ImageSharp package after CI identified both its decoder advisories and its new license gate.
 - SMTP credentials are not logged; development email links are logged locally without attempting SMTP.
 - Added GitHub Actions build/test checks, NuGet vulnerability scans for both web and test projects, scheduled and PR-triggered CodeQL C# analysis, and weekly Dependabot updates.
+- Removed the tracked local development settings file, added a safe example template, ignored the real local settings file, and configured .NET User Secrets for development-time database configuration.
 - Removed 16 public screenshots that displayed account names, email addresses, or profile imagery; updated both READMEs to remove stale seeded credentials and setup instructions.
 - Added `DEPLOYMENT.md` with production setup, migration, and first-admin instructions.
 

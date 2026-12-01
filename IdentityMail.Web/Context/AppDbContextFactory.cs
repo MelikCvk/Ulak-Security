@@ -20,9 +20,15 @@ public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
             .SetBasePath(projectDirectory)
             .AddJsonFile("appsettings.json", optional: false);
 
-        var environmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        var environmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+            ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+            ?? "Development";
         if (string.Equals(environmentName, "Development", StringComparison.OrdinalIgnoreCase))
-            configurationBuilder.AddJsonFile("appsettings.Development.json", optional: true);
+        {
+            configurationBuilder
+                .AddJsonFile("appsettings.Development.json", optional: true)
+                .AddUserSecrets<AppDbContextFactory>(optional: true);
+        }
 
         var configuration = configurationBuilder
             .AddEnvironmentVariables()

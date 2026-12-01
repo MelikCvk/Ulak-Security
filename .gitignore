@@ -368,3 +368,6 @@ IdentityMail.Web/appsettings.*.local.json
 .env
 .env.*
 !.env.example
+
+# Local development settings can contain credentials
+IdentityMail.Web/appsettings.Development.json

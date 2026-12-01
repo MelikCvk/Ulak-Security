@@ -42,14 +42,19 @@
 ### Setup
 1. Clone https://github.com/MelikCvk/Ulak-Security.git
 2. Open the solution in Visual Studio or your preferred .NET IDE.
-3. Configure the SQL Server connection in `appsettings.Development.json`. Production database, SMTP, `PublicBaseUrl`, and `AllowedHosts` values must be supplied through environment configuration or a secret manager. Never commit credentials or secrets.
-4. From the solution directory, run:
+3. Copy `IdentityMail.Web/appsettings.Development.example.json` to `IdentityMail.Web/appsettings.Development.json`. The local file is ignored by Git.
+4. Store the local SQL Server connection string in User Secrets from the web project directory:
+   ```bash
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost\SQLEXPRESS;Database=IdentityMailDb;Integrated Security=True;TrustServerCertificate=True;" --project IdentityMail.Web.csproj
+   ```
+   Never commit credentials or real connection strings. Production database, SMTP, `PublicBaseUrl`, and `AllowedHosts` values must be supplied through environment configuration or a secret manager.
+5. From the solution directory, run:
 
    dotnet restore
 
    dotnet build
 
-5. Run `dotnet run --launch-profile https` from `IdentityMail.Web`. Development migrations are applied automatically; production migrations must be applied as a deployment step.
+6. Run `dotnet run --launch-profile https` from `IdentityMail.Web`. Development migrations are applied automatically; production migrations must be applied as a deployment step.
 
 Production setup, migrations, and first-administrator provisioning are documented in [DEPLOYMENT.md](DEPLOYMENT.md). The application does not seed a default administrator or demo accounts.
 

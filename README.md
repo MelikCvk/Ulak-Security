@@ -186,13 +186,18 @@ Uygulama, **Code-First** yaklaşımıyla EF Core Migrations üzerinden yönetile
    git clone https://github.com/MelikCvk/Ulak-Security.git
    cd Ulak-Security/IdentityMail.Web
    ```
-2. Yerel SQL Server bağlantısını `appsettings.Development.json` içinde yapılandırın. Bu dosya yalnızca geliştirme içindir; üretim bağlantı bilgilerini kaynak koda yazmayın.
-3. HTTPS profiliyle çalıştırın:
+2. `appsettings.Development.example.json` dosyasını `appsettings.Development.json` adıyla kopyalayın. Gerçek geliştirme dosyası `.gitignore` kapsamındadır.
+3. SQL Server bağlantısını User Secrets içine kaydedin (proje klasöründen):
+   ```bash
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost\\SQLEXPRESS;Database=IdentityMailDb;Integrated Security=True;TrustServerCertificate=True;" --project IdentityMail.Web.csproj
+   ```
+   Gerçek parolaları veya bağlantı bilgilerini Git'e eklemeyin.
+4. HTTPS profiliyle çalıştırın:
    ```bash
    dotnet restore
    dotnet run --launch-profile https
    ```
-4. Uygulamayı `https://localhost:7116` adresinde açın. Development ortamında migration'lar otomatik uygulanır. E-posta bağlantıları uygulama günlüğüne yazılır; gerçek SMTP gönderimi yapılmaz.
+5. Uygulamayı `https://localhost:7116` adresinde açın. Development ortamında migration'lar otomatik uygulanır. E-posta bağlantıları uygulama günlüğüne yazılır; gerçek SMTP gönderimi yapılmaz.
 
 ### İlk yönetici hesabı
 
