@@ -23,18 +23,21 @@ For significant changes, open an issue first so the scope can be discussed befor
 1. Fork the repository.
 2. Create a focused branch from the default branch.
 3. Make a small, clearly scoped change.
-4. Restore dependencies and build the solution:
+4. Restore the exact dependency versions recorded in the lock files and build the solution:
 
-   dotnet restore
+   ```bash
+   dotnet restore --locked-mode
+   dotnet build --no-restore
+   ```
 
-   dotnet build
+5. Run the complete test suite:
 
-5. If automated test projects are present, run the applicable tests:
-
-   dotnet test
+   ```bash
+   dotnet test --no-build
+   ```
 
 6. Update documentation when behavior, setup, or configuration changes.
-7. Open a pull request describing the problem, solution, and verification performed.
+7. Open a pull request using the repository template. Describe the user problem, the change, and the exact verification performed.
 
 ## Pull request expectations
 
