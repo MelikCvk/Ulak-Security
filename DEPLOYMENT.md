@@ -75,7 +75,7 @@ The HTTPS launch profile uses `https://localhost:7116`. Development settings hol
 
 ## CI and tests
 
-GitHub Actions restores and builds the solution, runs unit and integration tests, checks vulnerable NuGet dependencies in both the web and test projects, and runs CodeQL analysis for C#. CodeQL runs on pull requests and weekly. Dependency update PRs are scheduled weekly through Dependabot.
+GitHub Actions restores and builds the solution, runs the unit and integration test suite, checks vulnerable NuGet dependencies in both the web and test projects, and runs CodeQL analysis for C#. A separate CI job starts an ephemeral SQL Server Developer instance and applies all Entity Framework migrations to a fresh database on pull requests and main-branch pushes. This verifies migration compatibility against SQL Server without using production credentials or data. CodeQL runs on pull requests and weekly. Dependency update PRs are scheduled weekly through Dependabot.
 
 ## Operational safeguards
 
@@ -83,5 +83,5 @@ GitHub Actions restores and builds the solution, runs unit and integration tests
 - Keep `App_Data` and profile uploads on persistent storage with restricted filesystem permissions and backups.
 - Restrict database permissions to the application schema.
 - Monitor authentication throttling, SMTP delivery failures, and application errors.
-- Add malware scanning before allowing untrusted attachments in a public production service.
+- Add malware scanning before allowing untrusted attachments in a public production service. The current application validates file types and structure but does not perform antivirus scanning.
 - Run the application under a non-administrator OS identity.
