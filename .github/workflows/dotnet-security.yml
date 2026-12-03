@@ -36,3 +36,48 @@ jobs:
 
       - name: Check vulnerable test dependencies
         run: dotnet list IdentityMail.Web.Tests/IdentityMail.Web.Tests.csproj package --vulnerable --include-transitive
+
+  sql-server-migration-smoke:
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: Ulak_CI_Strong_Password_2026!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+          --health-start-period 30s
+    env:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=UlakMigrationSmoke;User Id=sa;Password=Ulak_CI_Strong_Password_2026!;Encrypt=True;TrustServerCertificate=True;"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore IdentityMail.Web/IdentityMail.Web.csproj --locked-mode
+
+      - name: Build web project
+        run: dotnet build IdentityMail.Web/IdentityMail.Web.csproj --configuration Release --no-restore
+
+      - name: Install Entity Framework tool
+        run: dotnet tool install dotnet-ef --tool-path ./.tools --version 10.0.10
+
+      - name: Apply migrations to an empty SQL Server database
+        run: ./.tools/dotnet-ef database update --project IdentityMail.Web/IdentityMail.Web.csproj --startup-project IdentityMail.Web/IdentityMail.Web.csproj
+
+      - name: Verify applied migrations
+        run: ./.tools/dotnet-ef migrations list --project IdentityMail.Web/IdentityMail.Web.csproj --startup-project IdentityMail.Web/IdentityMail.Web.csproj
