@@ -39,6 +39,7 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 - Removed the tracked local development settings file, added a safe example template, ignored the real local settings file, and configured .NET User Secrets for development-time database configuration.
 - Removed 16 public screenshots that displayed account names, email addresses, or profile imagery; updated both READMEs to remove stale seeded credentials and setup instructions.
 - Added `DEPLOYMENT.md` with production setup, migration, and first-admin instructions.
+- Added a SQL Server migration smoke-test job that applies migrations to a clean, ephemeral SQL Server database in CI. It uses no production database or credentials.
 
 ## Remaining production requirements
 
@@ -51,4 +52,6 @@ Scope: static source review and hardening of the independent `Ulak-Security` wor
 
 ## Verification limits
 
-The latest main-branch GitHub Actions run on 2026-12-01 reported a successful Release build with zero warnings and zero errors, all 20 tests passing, and both application and test-project NuGet vulnerability scans reporting no vulnerable packages. CodeQL C# analysis and OpenSSF Scorecard completed successfully; Scorecard measured 6.1/10. This Scorecard security posture metric is distinct from the OpenSSF Criticality Score. A production SQL Server migration, real SMTP delivery test, malware scan integration, and live penetration test have not been run. The main branch is build- and unit/integration-test-verified, but must not be described as production-certified until those environment-dependent checks pass.
+The latest main-branch build/test and security checks previously reported a successful Release build with zero warnings and zero errors, all 20 tests passing, and both application and test-project NuGet vulnerability scans reporting no vulnerable packages. CodeQL C# analysis and OpenSSF Scorecard completed successfully; the Scorecard measured 6.1/10 on 2026-12-01. This Scorecard security posture metric is distinct from the OpenSSF Criticality Score.
+
+The SQL Server migration smoke test is now part of CI and will be considered verified only after its first successful run. A real SMTP delivery test, malware scan integration, live penetration test, production reverse-proxy/TLS validation, and backup/restore exercise have not been performed. The project must not be described as production-certified until these environment-dependent checks pass.
